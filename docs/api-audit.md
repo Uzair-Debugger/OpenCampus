@@ -119,6 +119,11 @@ role/resource `403`, absent record `404`, conflicting state/attempt/deadline
 Correct quiz answer indexes are removed from student quiz projections; result
 scores follow `resultRelease`.
 
+Dynamic API responses are sent with `Cache-Control: no-store`, and Express ETags
+are disabled. Clients must receive the current JSON response instead of a
+conditional `304 Not Modified`, which Axios does not treat as a normal success
+response for authentication checks.
+
 ## Cross-Cutting Improvements
 
 ## Phase 1 Implemented APIs
