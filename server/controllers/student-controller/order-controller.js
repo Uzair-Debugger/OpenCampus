@@ -2,16 +2,20 @@ const paypal = require("../../helpers/paypal");
 const Order = require("../../models/Order");
 const Course = require("../../models/Course");
 const StudentCourses = require("../../models/StudentCourses");
+const Enrollment = require("../../models/Enrollment");
 
 const createOrder = async (req, res) => {
   try {
     const { courseId } = req.body;
     const course = await Course.findById(courseId);
-    if (!course || !course.isPublised) {
+    if (!course || (!course.isPublised && course.status !== "published")) {
       return res.status(404).json({ success: false, message: "Published course not found" });
     }
-    const existing = await StudentCourses.findOne({ userId: req.user._id, "courses.courseId": courseId });
-    if (existing) return res.status(409).json({ success: false, message: "You are already enrolled in this course" });
+    const existing = await Enrollment.findOne({ userId: req.user._id, courseId });
+    if (existing) return res.status(409).json({ success: false, code: "ALREADY_ENROLLED", message: "You are already enrolled in this course" });
+    if (Number(course.pricing || 0) <= 0) {
+      return res.status(400).json({ success: false, code: "FREE_COURSE", message: "Use the free enrollment endpoint for this course" });
+    }
 
     const create_payment_json = {
       intent: "sale",
@@ -106,8 +110,31 @@ const capturePaymentAndFinalizeOrder = async (req, res) => {
         message: "Order can not be found",
       });
     }
+    if (order.orderStatus === "confirmed") {
+      const existingEnrollment = await Enrollment.findOne({ userId: order.userId, courseId: order.courseId });
+      return res.status(200).json({
+        success: true,
+        message: "Order was already confirmed",
+        data: { order, enrollment: existingEnrollment },
+      });
+    }
     if (String(order.userId) !== String(req.user._id) && req.user.role !== "admin") {
       return res.status(403).json({ success: false, message: "Not authorized to capture this order" });
+    }
+
+    if (paymentId) {
+      const verified = await new Promise((resolve) => {
+        paypal.payment.get(paymentId, (error, payment) => {
+          if (error) return resolve(null);
+          resolve(payment);
+        });
+      });
+      if (!verified) {
+        return res.status(400).json({ success: false, code: "PAYMENT_NOT_VERIFIED", message: "PayPal payment could not be verified" });
+      }
+      if (verified.state !== "approved" && verified.state !== "completed") {
+        return res.status(400).json({ success: false, code: "PAYMENT_NOT_PAID", message: "PayPal payment is not approved" });
+      }
     }
 
     order.paymentStatus = "paid";
@@ -117,7 +144,23 @@ const capturePaymentAndFinalizeOrder = async (req, res) => {
 
     await order.save();
 
-    //update out student course model
+    await Enrollment.findOneAndUpdate(
+      { userId: order.userId, courseId: order.courseId },
+      {
+        $setOnInsert: {
+          userId: order.userId,
+          courseId: order.courseId,
+          status: "active",
+          source: "paid",
+          purchaseDate: order.orderDate,
+          accessGrantedAt: new Date(),
+          orderId: order._id,
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+
+    // Dual-write is retained only for migration compatibility.
     const studentCourses = await StudentCourses.findOne({
       userId: order.userId,
     });

@@ -2,6 +2,15 @@
 
 ## Existing MongoDB Schema
 
+## Phase 1 Implemented Entities
+
+- `Enrollment` provides a unique canonical user/course access record.
+- `LessonProgress` provides enrollment-scoped lesson position and completion.
+- `Course` now includes module/lesson compatibility structures and course status,
+  while retaining legacy `curriculum` and `isPublised` fields for migration.
+- `scripts/backfill-enrollments.js` backfills from confirmed Orders and legacy
+  StudentCourses records.
+
 The repository uses Mongoose collections for:
 
 - `User`
