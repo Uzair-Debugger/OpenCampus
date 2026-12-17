@@ -100,6 +100,17 @@ frontend verification.
 
 ## Cross-Cutting Improvements
 
+## Phase 1 Implemented APIs
+
+| Endpoint | Method | Status |
+|---|---|---|
+| `/student/course/enroll/:id` | POST | Implemented free enrollment; paid courses require payment |
+| `/student/course/get` | GET | Implemented published-only filtering, search, pagination, sorting |
+| `/student/courses-bought/get` | GET | Implemented canonical Enrollment reads |
+| `/student/course-progress/get/:courseId` | GET | Implemented canonical Enrollment and LessonProgress reads |
+| `/student/course-progress/mark-lecture-viewed` | POST | Implemented enrollment and lesson ownership with position/completion |
+| `/instructor/course/:id/modules` | GET/PUT | Implemented module/lesson structure for course owners/admin |
+
 1. Export `app` separately from listening for tests.
 2. Add centralized not-found and error middleware.
 3. Migrate routes away from user-supplied authority.

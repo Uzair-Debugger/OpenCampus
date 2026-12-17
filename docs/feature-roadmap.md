@@ -134,7 +134,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Progress resumes from persisted position.
 - PayPal callback cannot create duplicate enrollment.
 
-**Status:** Not Started
+**Status:** Implemented with runtime verification and provider/media signing remaining
 
 ## Phase 2: Instructor and Assessment Workflows
 
