@@ -1,5 +1,7 @@
 const Course = require("../../models/Course");
 const StudentCourses = require("../../models/StudentCourses");
+const Enrollment = require("../../models/Enrollment");
+const mongoose = require("mongoose");
 
 const getAllStudentViewCourses = async (req, res) => {
   try {
@@ -8,11 +10,21 @@ const getAllStudentViewCourses = async (req, res) => {
       level = [],
       primaryLanguage = [],
       sortBy = "price-lowtohigh",
+      page = 1,
+      limit = 12,
+      search = "",
     } = req.query;
-
-    console.log(req.query, "req.query");
-
-    let filters = { isPublised: true };
+    const pageNumber = Math.max(Number(page) || 1, 1);
+    const limitNumber = Math.min(Math.max(Number(limit) || 12, 1), 50);
+    let filters = { $or: [{ status: "published" }, { status: { $exists: false }, isPublised: true }] };
+    if (String(search).trim()) {
+      const escaped = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filters.$or = [
+        { title: { $regex: escaped, $options: "i" } },
+        { subtitle: { $regex: escaped, $options: "i" } },
+        { description: { $regex: escaped, $options: "i" } },
+      ];
+    }
     if (category.length) {
       filters.category = { $in: category.split(",") };
     }
@@ -47,11 +59,15 @@ const getAllStudentViewCourses = async (req, res) => {
         break;
     }
 
-    const coursesList = await Course.find(filters).sort(sortParam);
+    const [coursesList, total] = await Promise.all([
+      Course.find(filters).sort(sortParam).skip((pageNumber - 1) * limitNumber).limit(limitNumber),
+      Course.countDocuments(filters),
+    ]);
 
     res.status(200).json({
       success: true,
       data: coursesList,
+      meta: { page: pageNumber, limit: limitNumber, total, pages: Math.ceil(total / limitNumber) },
     });
   } catch (e) {
     console.log(e);
@@ -65,7 +81,11 @@ const getAllStudentViewCourses = async (req, res) => {
 const getStudentViewCourseDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    const courseDetails = await Course.findById(id);
+    const course = await Course.findById(id);
+    const courseDetails = course && (course.isPublised ||
+      course.status === "published" ||
+      (req.user && req.user.role === "admin") ||
+      (req.user && String(course.instructorId) === String(req.user._id)));
 
     if (!courseDetails) {
       return res.status(404).json({
@@ -92,12 +112,12 @@ const checkCoursePurchaseInfo = async (req, res) => {
   try {
     const { id } = req.params;
     const studentId = req.user._id;
-    const studentCourses = await StudentCourses.findOne({
+    const enrollment = await Enrollment.findOne({
       userId: studentId,
+      courseId: id,
+      status: { $in: ["active", "completed"] },
     });
-
-    const ifStudentAlreadyBoughtCurrentCourse =
-      studentCourses?.courses?.findIndex((item) => String(item.courseId) === String(id)) > -1;
+    const ifStudentAlreadyBoughtCurrentCourse = Boolean(enrollment);
     res.status(200).json({
       success: true,
       data: ifStudentAlreadyBoughtCurrentCourse,

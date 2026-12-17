@@ -107,6 +107,11 @@ export async function createPaymentService(formData) {
   return data;
 }
 
+export async function enrollInFreeCourseService(courseId) {
+  const { data } = await axiosInstance.post(`/student/course/enroll/${courseId}`);
+  return data;
+}
+
 export async function captureAndFinalizePaymentService(
   paymentId,
   payerId,
