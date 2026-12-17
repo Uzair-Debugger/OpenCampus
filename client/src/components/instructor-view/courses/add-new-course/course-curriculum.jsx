@@ -5,281 +5,176 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import VideoPlayer from "@/components/video-player";
-import { courseCurriculumInitialFormData } from "@/config";
+import { courseModulesInitialFormData } from "@/config";
 import { InstructorContext } from "@/context/instructor-context";
-import {
-  mediaBulkUploadService,
-  mediaDeleteService,
-  mediaUploadService,
-} from "@/services";
+import { mediaBulkUploadService, mediaDeleteService, mediaUploadService } from "@/services";
 import { Upload } from "lucide-react";
-import { useContext, useRef } from "react";
+import { useContext, useRef, useState } from "react";
 
 function CourseCurriculum() {
   const {
-    courseCurriculumFormData,
-    setCourseCurriculumFormData,
+    courseModulesFormData,
+    setCourseModulesFormData,
     mediaUploadProgress,
     setMediaUploadProgress,
     mediaUploadProgressPercentage,
     setMediaUploadProgressPercentage,
   } = useContext(InstructorContext);
-
+  const [uploadError, setUploadError] = useState("");
   const bulkUploadInputRef = useRef(null);
 
-  function handleNewLecture() {
-    setCourseCurriculumFormData([
-      ...courseCurriculumFormData,
-      {
-        ...courseCurriculumInitialFormData[0],
-      },
+  function updateLesson(moduleIndex, lessonIndex, changes) {
+    setCourseModulesFormData((modules) => modules.map((module, index) => index === moduleIndex
+      ? { ...module, lessons: module.lessons.map((lesson, current) => current === lessonIndex ? { ...lesson, ...changes } : lesson) }
+      : module));
+  }
+
+  function addModule() {
+    setCourseModulesFormData((modules) => [
+      ...modules,
+      { title: `Module ${modules.length + 1}`, order: modules.length, lessons: [] },
     ]);
   }
 
-  function handleCourseTitleChange(event, currentIndex) {
-    let cpyCourseCurriculumFormData = [...courseCurriculumFormData];
-    cpyCourseCurriculumFormData[currentIndex] = {
-      ...cpyCourseCurriculumFormData[currentIndex],
-      title: event.target.value,
-    };
-
-    setCourseCurriculumFormData(cpyCourseCurriculumFormData);
+  function addLesson(moduleIndex) {
+    setCourseModulesFormData((modules) => modules.map((module, index) => index === moduleIndex
+      ? { ...module, lessons: [...module.lessons, { ...courseModulesInitialFormData[0].lessons[0], order: module.lessons.length }] }
+      : module));
   }
 
-  function handleFreePreviewChange(currentValue, currentIndex) {
-    let cpyCourseCurriculumFormData = [...courseCurriculumFormData];
-    cpyCourseCurriculumFormData[currentIndex] = {
-      ...cpyCourseCurriculumFormData[currentIndex],
-      freePreview: currentValue,
-    };
-
-    setCourseCurriculumFormData(cpyCourseCurriculumFormData);
+  function updateModuleTitle(moduleIndex, title) {
+    setCourseModulesFormData((modules) => modules.map((module, index) => index === moduleIndex ? { ...module, title } : module));
   }
 
-  async function handleSingleLectureUpload(event, currentIndex) {
-    const selectedFile = event.target.files[0];
-
-    if (selectedFile) {
-      const videoFormData = new FormData();
-      videoFormData.append("file", selectedFile);
-
-      try {
-        setMediaUploadProgress(true);
-        const response = await mediaUploadService(
-          videoFormData,
-          setMediaUploadProgressPercentage
-        );
-        if (response.success) {
-          let cpyCourseCurriculumFormData = [...courseCurriculumFormData];
-          cpyCourseCurriculumFormData[currentIndex] = {
-            ...cpyCourseCurriculumFormData[currentIndex],
-            videoUrl: response?.data?.url,
-            public_id: response?.data?.public_id,
-          };
-          setCourseCurriculumFormData(cpyCourseCurriculumFormData);
-          setMediaUploadProgress(false);
-        }
-      } catch (error) {
-        console.log(error);
-      }
-    }
-  }
-
-  async function handleReplaceVideo(currentIndex) {
-    let cpyCourseCurriculumFormData = [...courseCurriculumFormData];
-    const getCurrentVideoPublicId =
-      cpyCourseCurriculumFormData[currentIndex].public_id;
-
-    const deleteCurrentMediaResponse = await mediaDeleteService(
-      getCurrentVideoPublicId
-    );
-
-    if (deleteCurrentMediaResponse?.success) {
-      cpyCourseCurriculumFormData[currentIndex] = {
-        ...cpyCourseCurriculumFormData[currentIndex],
-        videoUrl: "",
-        public_id: "",
-      };
-
-      setCourseCurriculumFormData(cpyCourseCurriculumFormData);
-    }
-  }
-
-  function isCourseCurriculumFormDataValid() {
-    return courseCurriculumFormData.every((item) => {
-      return (
-        item &&
-        typeof item === "object" &&
-        item.title.trim() !== "" &&
-        item.videoUrl.trim() !== ""
-      );
-    });
-  }
-
-  function handleOpenBulkUploadDialog() {
-    bulkUploadInputRef.current?.click();
-  }
-
-  function areAllCourseCurriculumFormDataObjectsEmpty(arr) {
-    return arr.every((obj) => {
-      return Object.entries(obj).every(([key, value]) => {
-        if (typeof value === "boolean") {
-          return true;
-        }
-        return value === "";
-      });
-    });
-  }
-
-  async function handleMediaBulkUpload(event) {
-    const selectedFiles = Array.from(event.target.files);
-    const bulkFormData = new FormData();
-
-    selectedFiles.forEach((fileItem) => bulkFormData.append("files", fileItem));
-
+  async function uploadVideo(file, moduleIndex, lessonIndex) {
+    if (!file) return;
+    setUploadError("");
+    const body = new FormData();
+    body.append("file", file);
+    setMediaUploadProgress(true);
     try {
-      setMediaUploadProgress(true);
-      const response = await mediaBulkUploadService(
-        bulkFormData,
-        setMediaUploadProgressPercentage
-      );
-
-      console.log(response, "bulk");
-      if (response?.success) {
-        let cpyCourseCurriculumFormdata =
-          areAllCourseCurriculumFormDataObjectsEmpty(courseCurriculumFormData)
-            ? []
-            : [...courseCurriculumFormData];
-
-        cpyCourseCurriculumFormdata = [
-          ...cpyCourseCurriculumFormdata,
-          ...response?.data.map((item, index) => ({
-            videoUrl: item?.url,
-            public_id: item?.public_id,
-            title: `Lecture ${
-              cpyCourseCurriculumFormdata.length + (index + 1)
-            }`,
-            freePreview: false,
-          })),
-        ];
-        setCourseCurriculumFormData(cpyCourseCurriculumFormdata);
-        setMediaUploadProgress(false);
-      }
-    } catch (e) {
-      console.log(e);
+      const response = await mediaUploadService(body, setMediaUploadProgressPercentage);
+      if (!response?.success || !response.data?.url || !response.data?.public_id) throw new Error("Video upload returned an invalid response.");
+      updateLesson(moduleIndex, lessonIndex, { videoUrl: response.data.url, public_id: response.data.public_id });
+    } catch (error) {
+      setUploadError(error?.response?.data?.message || error?.message || "Video upload failed.");
+    } finally {
+      setMediaUploadProgress(false);
     }
   }
 
-  async function handleDeleteLecture(currentIndex) {
-    let cpyCourseCurriculumFormData = [...courseCurriculumFormData];
-    const getCurrentSelectedVideoPublicId =
-      cpyCourseCurriculumFormData[currentIndex].public_id;
+  async function deleteLesson(moduleIndex, lessonIndex) {
+    const lesson = courseModulesFormData[moduleIndex]?.lessons[lessonIndex];
+    if (lesson?.public_id) {
+      try {
+        const response = await mediaDeleteService(lesson.public_id);
+        if (!response?.success) throw new Error("Media could not be deleted.");
+      } catch (error) {
+        setUploadError(error?.response?.data?.message || error?.message || "Media deletion failed.");
+        return;
+      }
+    }
+    setCourseModulesFormData((modules) => modules.map((module, index) => index === moduleIndex
+      ? { ...module, lessons: module.lessons.filter((_, current) => current !== lessonIndex) }
+      : module));
+  }
 
-    const response = await mediaDeleteService(getCurrentSelectedVideoPublicId);
-
-    if (response?.success) {
-      cpyCourseCurriculumFormData = cpyCourseCurriculumFormData.filter(
-        (_, index) => index !== currentIndex
-      );
-
-      setCourseCurriculumFormData(cpyCourseCurriculumFormData);
+  async function handleBulkUpload(event) {
+    const selectedFiles = Array.from(event.target.files || []);
+    if (selectedFiles.length === 0) return;
+    const body = new FormData();
+    selectedFiles.forEach((file) => body.append("files", file));
+    setUploadError("");
+    setMediaUploadProgress(true);
+    try {
+      const response = await mediaBulkUploadService(body, setMediaUploadProgressPercentage);
+      if (!response?.success || !Array.isArray(response.data)) throw new Error("Bulk upload returned an invalid response.");
+      setCourseModulesFormData((modules) => {
+        const next = modules.length ? [...modules] : [{ title: "Module 1", order: 0, lessons: [] }];
+        const target = { ...next[0], lessons: [...(next[0].lessons || [])] };
+        response.data.forEach((item) => target.lessons.push({
+          title: `Lesson ${target.lessons.length + 1}`,
+          type: "video",
+          videoUrl: item.url,
+          public_id: item.public_id,
+          freePreview: false,
+          durationSeconds: item.duration || 0,
+          resources: [],
+          order: target.lessons.length,
+        }));
+        next[0] = target;
+        return next;
+      });
+    } catch (error) {
+      setUploadError(error?.response?.data?.message || error?.message || "Bulk video upload failed.");
+    } finally {
+      setMediaUploadProgress(false);
+      event.target.value = "";
     }
   }
 
   return (
     <Card>
       <CardHeader className="flex flex-row justify-between">
-        <CardTitle>Create Course Curriculum</CardTitle>
+        <CardTitle>Course modules and lessons</CardTitle>
         <div>
-          <Input
-            type="file"
-            ref={bulkUploadInputRef}
-            accept="video/*"
-            multiple
-            className="hidden"
-            id="bulk-media-upload"
-            onChange={handleMediaBulkUpload}
-          />
-          <Button
-            as="label"
-            htmlFor="bulk-media-upload"
-            variant="outline"
-            className="cursor-pointer"
-            onClick={handleOpenBulkUploadDialog}
-          >
-            <Upload className="w-4 h-5 mr-2" />
-            Bulk Upload
+          <Input type="file" ref={bulkUploadInputRef} accept="video/*" multiple className="hidden" onChange={handleBulkUpload} />
+          <Button type="button" variant="outline" className="cursor-pointer" onClick={() => bulkUploadInputRef.current?.click()}>
+            <Upload className="mr-2 h-4 w-5" />Bulk Upload
           </Button>
         </div>
       </CardHeader>
       <CardContent>
-        <Button
-          disabled={!isCourseCurriculumFormDataValid() || mediaUploadProgress}
-          onClick={handleNewLecture}
-        >
-          Add Lecture
-        </Button>
-        {mediaUploadProgress ? (
-          <MediaProgressbar
-            isMediaUploading={mediaUploadProgress}
-            progress={mediaUploadProgressPercentage}
-          />
-        ) : null}
-        <div className="mt-4 space-y-4">
-          {courseCurriculumFormData.map((curriculumItem, index) => (
-            <div className="border p-5 rounded-md">
-              <div className="flex gap-5 items-center">
-                <h3 className="font-semibold">Lecture {index + 1}</h3>
-                <Input
-                  name={`title-${index + 1}`}
-                  placeholder="Enter lecture title"
-                  className="max-w-96"
-                  onChange={(event) => handleCourseTitleChange(event, index)}
-                  value={courseCurriculumFormData[index]?.title}
-                />
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    onCheckedChange={(value) =>
-                      handleFreePreviewChange(value, index)
-                    }
-                    checked={courseCurriculumFormData[index]?.freePreview}
-                    id={`freePreview-${index + 1}`}
-                  />
-                  <Label htmlFor={`freePreview-${index + 1}`}>
-                    Free Preview
-                  </Label>
-                </div>
+        {uploadError && <p role="alert" className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-red-800">{uploadError}</p>}
+        <div className="mb-4 flex gap-2">
+          <Button type="button" variant="outline" disabled={mediaUploadProgress} onClick={addModule}>Add module</Button>
+          <Button type="button" disabled={mediaUploadProgress} onClick={() => addLesson(0)}>Add lesson</Button>
+        </div>
+        {mediaUploadProgress && <MediaProgressbar isMediaUploading progress={mediaUploadProgressPercentage} />}
+        <div className="mt-4 space-y-5">
+          {courseModulesFormData.map((module, moduleIndex) => (
+            <section key={moduleIndex} className="space-y-4 rounded-md border p-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <Label htmlFor={`module-title-${moduleIndex}`}>Module {moduleIndex + 1}</Label>
+                <Input id={`module-title-${moduleIndex}`} className="max-w-96" required maxLength={160} value={module.title} onChange={(event) => updateModuleTitle(moduleIndex, event.target.value)} />
+                <Button type="button" variant="outline" onClick={() => addLesson(moduleIndex)}>Add lesson</Button>
+                {courseModulesFormData.length > 1 && <Button type="button" variant="destructive" onClick={() => setCourseModulesFormData((modules) => modules.filter((_, index) => index !== moduleIndex))}>Remove module</Button>}
               </div>
-              <div className="mt-6">
-                {courseCurriculumFormData[index]?.videoUrl ? (
-                  <div className="flex gap-3">
-                    <VideoPlayer
-                      url={courseCurriculumFormData[index]?.videoUrl}
-                      width="450px"
-                      height="200px"
-                    />
-                    <Button onClick={() => handleReplaceVideo(index)}>
-                      Replace Video
-                    </Button>
-                    <Button
-                      onClick={() => handleDeleteLecture(index)}
-                      className="bg-red-900"
-                    >
-                      Delete Lecture
-                    </Button>
+              {module.lessons.map((lesson, lessonIndex) => (
+                <div key={lesson._id || `${moduleIndex}-${lessonIndex}`} className="space-y-3 rounded border p-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <strong>Lesson {lessonIndex + 1}</strong>
+                    <Input className="max-w-96" required maxLength={160} placeholder="Lesson title" value={lesson.title} onChange={(event) => updateLesson(moduleIndex, lessonIndex, { title: event.target.value })} />
+                    <select className="rounded border p-2" value={lesson.type || "video"} onChange={(event) => updateLesson(moduleIndex, lessonIndex, { type: event.target.value })}>
+                      <option value="video">Video lesson</option>
+                      <option value="text">Text lesson</option>
+                    </select>
+                    <label className="flex items-center gap-2"><Switch checked={Boolean(lesson.freePreview)} onCheckedChange={(value) => updateLesson(moduleIndex, lessonIndex, { freePreview: value })} id={`preview-${moduleIndex}-${lessonIndex}`} /><Label htmlFor={`preview-${moduleIndex}-${lessonIndex}`}>Free preview</Label></label>
                   </div>
-                ) : (
-                  <Input
-                    type="file"
-                    accept="video/*"
-                    onChange={(event) =>
-                      handleSingleLectureUpload(event, index)
-                    }
-                    className="mb-4"
-                  />
-                )}
-              </div>
-            </div>
+                  {lesson.type === "text" ? (
+                    <textarea className="min-h-32 w-full rounded border p-2" maxLength={50000} placeholder="Write the lesson content" value={lesson.content || ""} onChange={(event) => updateLesson(moduleIndex, lessonIndex, { content: event.target.value })} />
+                  ) : lesson.videoUrl ? (
+                    <div className="flex flex-wrap gap-3">
+                      <VideoPlayer url={lesson.videoUrl} width="450px" height="200px" />
+                      <Button type="button" variant="outline" onClick={async () => {
+                        try {
+                          const result = await mediaDeleteService(lesson.public_id);
+                          if (!result?.success) throw new Error("Media could not be deleted.");
+                          updateLesson(moduleIndex, lessonIndex, { videoUrl: "", public_id: "" });
+                        } catch (error) {
+                          setUploadError(error?.response?.data?.message || error?.message || "Video could not be replaced.");
+                        }
+                      }}>Replace video</Button>
+                      <Button type="button" variant="destructive" onClick={() => deleteLesson(moduleIndex, lessonIndex)}>Delete lesson</Button>
+                    </div>
+                  ) : (
+                    <Input type="file" accept="video/*" onChange={(event) => uploadVideo(event.target.files?.[0], moduleIndex, lessonIndex)} />
+                  )}
+                  {lesson.type !== "text" && <label className="block text-sm">Duration (seconds)<Input className="mt-1 max-w-40" type="number" min="0" value={lesson.durationSeconds || 0} onChange={(event) => updateLesson(moduleIndex, lessonIndex, { durationSeconds: Number(event.target.value) })} /></label>}
+                </div>
+              ))}
+              {module.lessons.length === 0 && <p className="text-sm text-muted-foreground">This module has no lessons.</p>}
+            </section>
           ))}
         </div>
       </CardContent>

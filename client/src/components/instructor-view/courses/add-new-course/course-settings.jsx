@@ -4,9 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InstructorContext } from "@/context/instructor-context";
 import { mediaUploadService } from "@/services";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 
 function CourseSettings() {
+  const [uploadError, setUploadError] = useState("");
   const {
     courseLandingFormData,
     setCourseLandingFormData,
@@ -20,24 +21,28 @@ function CourseSettings() {
     const selectedImage = event.target.files[0];
 
     if (selectedImage) {
+      setUploadError("");
       const imageFormData = new FormData();
       imageFormData.append("file", selectedImage);
 
+      setMediaUploadProgress(true);
       try {
-        setMediaUploadProgress(true);
         const response = await mediaUploadService(
           imageFormData,
           setMediaUploadProgressPercentage
         );
-        if (response.success) {
+        if (response?.success && response.data?.url) {
           setCourseLandingFormData({
             ...courseLandingFormData,
             image: response.data.url,
           });
-          setMediaUploadProgress(false);
+        } else {
+          throw new Error("Image upload returned an invalid response.");
         }
-      } catch (e) {
-        console.log(e);
+      } catch (error) {
+        setUploadError(error?.response?.data?.message || error?.message || "Image upload failed.");
+      } finally {
+        setMediaUploadProgress(false);
       }
     }
   }
@@ -56,18 +61,12 @@ function CourseSettings() {
         ) : null}
       </div>
       <CardContent>
-        {courseLandingFormData?.image ? (
-          <img src={courseLandingFormData.image} />
-        ) : (
-          <div className="flex flex-col gap-3">
-            <Label>Upload Course Image</Label>
-            <Input
-              onChange={handleImageUploadChange}
-              type="file"
-              accept="image/*"
-            />
-          </div>
-        )}
+        {uploadError && <p role="alert" className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-red-800">{uploadError}</p>}
+        {courseLandingFormData?.image && <img src={courseLandingFormData.image} alt="Course thumbnail preview" className="mb-4 max-h-64 rounded object-cover" />}
+        <div className="flex flex-col gap-3">
+          <Label>{courseLandingFormData?.image ? "Replace Course Image" : "Upload Course Image"}</Label>
+          <Input onChange={handleImageUploadChange} type="file" accept="image/*" />
+        </div>
       </CardContent>
     </Card>
   );

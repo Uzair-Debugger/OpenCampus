@@ -3,6 +3,7 @@ const Course = require("../../models/Course");
 const StudentCourses = require("../../models/StudentCourses");
 const Enrollment = require("../../models/Enrollment");
 const LessonProgress = require("../../models/LessonProgress");
+const { flattenCourseLessons } = require("../../services/course-content");
 
 //mark current lecture as viewed
 const markCurrentLectureAsViewed = async (req, res) => {
@@ -19,7 +20,8 @@ const markCurrentLectureAsViewed = async (req, res) => {
     }
     const course = await Course.findById(courseId);
     if (!course) return res.status(404).json({ success: false, code: "NOT_FOUND", message: "Course not found" });
-    const validLecture = [...(course.curriculum || [])].some((lecture) => String(lecture._id) === String(lectureId));
+    const courseLessons = flattenCourseLessons(course);
+    const validLecture = courseLessons.some((lecture) => String(lecture._id) === String(lectureId));
     if (!validLecture) return res.status(404).json({ success: false, code: "LESSON_NOT_FOUND", message: "Lesson not found in this course" });
 
     const shouldComplete = Boolean(completed) ||
@@ -76,7 +78,7 @@ const markCurrentLectureAsViewed = async (req, res) => {
     }
 
     //check all the lectures are viewed or not
-    const lessonCount = course.curriculum?.length || 0;
+    const lessonCount = courseLessons.length;
     const completedLessonCount = await LessonProgress.countDocuments({
       enrollmentId: enrollment._id,
       completed: true,
@@ -119,6 +121,8 @@ const getCurrentCourseProgress = async (req, res) => {
     const isCurrentCoursePurchasedByCurrentUserOrNot = Boolean(enrollment);
 
     if (!isCurrentCoursePurchasedByCurrentUserOrNot) {
+      const courseDetails = course.toObject();
+      courseDetails.curriculum = flattenCourseLessons(course);
       return res.status(200).json({
         success: true,
         data: {
@@ -150,7 +154,7 @@ const getCurrentCourseProgress = async (req, res) => {
         success: true,
         message: "No progress found, you can start watching the course",
         data: {
-          courseDetails: course,
+          courseDetails,
           progress: [],
           lessonProgress: [],
           isPurchased: true,
@@ -158,7 +162,9 @@ const getCurrentCourseProgress = async (req, res) => {
       });
     }
 
-    const courseDetails = await Course.findById(courseId);
+    const course = await Course.findById(courseId);
+    const courseDetails = course.toObject();
+    courseDetails.curriculum = getCourseLessons(course);
 
     res.status(200).json({
       success: true,

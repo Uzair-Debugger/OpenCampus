@@ -57,7 +57,9 @@ router.delete("/delete/:id", async (req, res) => {
         message: "Assest Id is required",
       });
     }
-    const ownedFilter = { "curriculum.public_id": id };
+    const ownedFilter = {
+      $or: [{ "curriculum.public_id": id }, { "modules.lessons.public_id": id }],
+    };
     if (req.user.role !== "admin") ownedFilter.instructorId = req.user._id;
     const ownedCourse = await Course.findOne(ownedFilter);
     if (req.user.role !== "admin" && !ownedCourse) {
