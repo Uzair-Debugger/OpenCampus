@@ -69,7 +69,10 @@ router.patch("/users/:id", validateObjectIdParam("id"), async (req, res, next) =
 
 router.patch("/courses/:id/publish", validateObjectIdParam("id"), async (req, res, next) => {
   try {
-    const course = await Course.findByIdAndUpdate(req.params.id, { isPublised: Boolean(req.body.published) }, { new: true });
+    const update = req.body.published
+      ? { isPublised: true, status: "published", publishedAt: new Date() }
+      : { isPublised: false, status: "draft" };
+    const course = await Course.findByIdAndUpdate(req.params.id, update, { new: true });
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
     res.json({ success: true, data: course });
   } catch (error) { next(error); }
