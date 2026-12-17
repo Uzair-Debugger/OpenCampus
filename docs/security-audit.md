@@ -115,6 +115,17 @@ The frontend is not the security boundary. Every API must enforce these rules.
 
 ## Security Test Cases
 
+## Phase 1 Security Evidence
+
+- Enrollment is canonical and unique per user/course.
+- Progress reads and mutations require an active/completed Enrollment.
+- Lesson IDs are validated against the course curriculum.
+- Course and student APIs derive identity from `req.user`.
+- Free enrollment rejects paid courses and draft/unpublished courses.
+- Public catalog and detail queries exclude unpublished courses unless owner/admin.
+- Payment capture has a replay guard and updates Enrollment before legacy mirrors.
+- Media deletion verifies course ownership before provider deletion.
+
 1. Student cannot access another student progress.
 2. Student cannot view non-preview lesson media.
 3. Student cannot grade assignment or inspect correct quiz answers.

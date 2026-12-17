@@ -55,18 +55,18 @@ function StudentViewCourseProgressPage() {
         if (response?.data?.progress?.length === 0) {
           setCurrentLecture(response?.data?.courseDetails?.curriculum[0]);
         } else {
-          console.log("logging here");
-          const lastIndexOfViewedAsTrue = response?.data?.progress.reduceRight(
-            (acc, obj, index) => {
-              return acc === -1 && obj.viewed ? index : acc;
-            },
-            -1
+          const lessonProgress = response?.data?.lessonProgress || [];
+          const viewedIds = new Set(
+            lessonProgress.filter((item) => item.viewed).map((item) => item.lessonId)
           );
-
+          const nextLectureIndex =
+            response?.data?.courseDetails?.curriculum?.findIndex(
+              (lecture) => !viewedIds.has(String(lecture._id))
+            ) ?? -1;
           setCurrentLecture(
-            response?.data?.courseDetails?.curriculum[
-              lastIndexOfViewedAsTrue + 1
-            ]
+            nextLectureIndex >= 0
+              ? response.data.courseDetails.curriculum[nextLectureIndex]
+              : response.data.courseDetails.curriculum[0]
           );
         }
       }
@@ -184,6 +184,7 @@ function StudentViewCourseProgressPage() {
                       <div
                         className="flex items-center space-x-2 text-sm text-white font-bold cursor-pointer"
                         key={item._id}
+                        onClick={() => setCurrentLecture(item)}
                       >
                         {studentCurrentCourseProgress?.progress?.find(
                           (progressItem) => progressItem.lectureId === item._id

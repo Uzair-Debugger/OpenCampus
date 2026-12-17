@@ -260,6 +260,33 @@ MERN_LMS_With_Paypal_Integration/
 
 ---
 
+## Manual Phase 1 Verification
+
+1. Configure MongoDB and set `JWT_SECRET` and `CLIENT_URL` in `server/.env`.
+2. Start MongoDB, then run `cd server && npm run dev`.
+3. Start the frontend with `cd client && npm run dev`.
+4. Register or log in as a student.
+5. Open the course catalog and verify search, filters, sorting, and published-only results.
+6. Open a free course and select `Enroll for Free`; confirm it redirects to the
+   course progress page and only one enrollment is created.
+7. Open the same course again and verify repeat enrollment is rejected or remains
+   single-record.
+8. As a paid-course student, verify `create order` does not use client-provided
+   price or course owner values.
+9. Play an enrolled lesson and advance to 90 percent; verify canonical progress
+   and lesson completion can be fetched from the progress API.
+10. Log in as a second student and verify they cannot access the first student's
+    progress or purchased-course list.
+11. As an instructor, update `/instructor/course/:id/modules` for an owned course
+    and verify the module structure is persisted.
+12. Run `cd server && npm run backfill:enrollments` only against a backup or test
+    MongoDB database before migrating production records.
+
+Runtime provider and database verification remains required for PayPal capture,
+Cloudinary upload/delete, and MongoDB migration/backfill.
+
+---
+
 ## 📝 License
 
 This project is licensed under the ISC License.

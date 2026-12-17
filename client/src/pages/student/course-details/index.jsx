@@ -14,11 +14,12 @@ import { AuthContext } from "@/context/auth-context";
 import { StudentContext } from "@/context/student-context";
 import {
   createPaymentService,
+  enrollInFreeCourseService,
   fetchStudentViewCourseDetailsService,
 } from "@/services";
 import { CheckCircle, Globe, Lock, PlayCircle } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 function StudentViewCourseDetailsPage() {
   const {
@@ -36,6 +37,7 @@ function StudentViewCourseDetailsPage() {
     useState(null);
   const [showFreePreviewDialog, setShowFreePreviewDialog] = useState(false);
   const [approvalUrl, setApprovalUrl] = useState("");
+  const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
 
@@ -100,6 +102,13 @@ function StudentViewCourseDetailsPage() {
         JSON.stringify(response?.data?.orderId)
       );
       setApprovalUrl(response?.data?.approveUrl);
+    }
+
+    async function handleFreeEnrollment() {
+      const response = await enrollInFreeCourseService(studentViewCourseDetails?._id);
+      if (response?.success) {
+        navigate(`/course-progress/${studentViewCourseDetails?._id}`);
+      }
     }
   }
 
@@ -233,9 +242,15 @@ function StudentViewCourseDetailsPage() {
                   ${studentViewCourseDetails?.pricing}
                 </span>
               </div>
-              <Button onClick={handleCreatePayment} className="w-full">
-                Buy Now
-              </Button>
+              {Number(studentViewCourseDetails?.pricing || 0) > 0 ? (
+                <Button onClick={handleCreatePayment} className="w-full">
+                  Buy Now
+                </Button>
+              ) : (
+                <Button onClick={handleFreeEnrollment} className="w-full">
+                  Enroll for Free
+                </Button>
+              )}
             </CardContent>
           </Card>
         </aside>

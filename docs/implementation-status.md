@@ -24,22 +24,22 @@
 | LMS-03 | Course moderation/audit | P1 | Not Started | Course status, AuditEvent | LMS-04 |
 | LMS-03 | Category/settings management | P2 | Not Started | Category model/settings | LMS-04 |
 | LMS-04 | Course create/edit/list/delete | P0 | Implemented | Ownership checks | Instructor course routes/controller/UI |
-| LMS-04 | Published catalog | P1 | In Progress | Publication status/filter | Student course routes |
+| LMS-04 | Published catalog | P1 | Implemented | Publication status/filter | Student course routes; search/pagination added |
 | LMS-04 | Course approval workflow | P1 | Not Started | Course status/AuditEvent | LMS-03 |
-| LMS-04 | Module/lesson structure | P1 | Not Started | Data migration | `database-design.md` |
+| LMS-04 | Module/lesson structure | P1 | In Progress | Data migration | Course schema modules and module APIs |
 | LMS-04 | Category/tag entities | P1 | Not Started | Admin/category UI | `database-design.md` |
-| LMS-05 | Free enrollment | P0 | Not Started | Enrollment entity | LMS-05 |
-| LMS-05 | PayPal create/capture | P0 | In Progress | PayPal sandbox, capture verification | `server/controllers/student-controller/order-controller.js` |
-| LMS-05 | Canonical enrollment | P0 | Not Started | Migration/backfill | `database-design.md` |
+| LMS-05 | Free enrollment | P0 | Implemented | Enrollment entity | `/student/course/enroll/:id` |
+| LMS-05 | PayPal create/capture | P0 | In Progress | PayPal sandbox, capture verification | Order controller replay guard and server-loaded price |
+| LMS-05 | Canonical enrollment | P0 | Implemented | Migration/backfill script | `server/models/Enrollment.js`, `server/services/enrollment-service.js` |
 | LMS-05 | Duplicate purchase prevention | P0 | In Progress | Canonical enrollment | Order route/controller |
 | LMS-06 | Cloudinary upload/delete | P1 | Implemented | Credentials, ownership | `server/helpers/cloudinary.js`, media routes |
-| LMS-06 | Private/signed media | P0 | Not Started | Provider signed delivery, enrollment | LMS-05 |
+| LMS-06 | Private/signed media | P0 | In Progress | Provider signed delivery, enrollment | Upload validation/cleanup remains; signed playback pending |
 | LMS-06 | Captions/subtitles | P2 | Not Started | Lesson resource model | LMS-04 |
 | LMS-06 | Downloadable resources | P1 | Not Started | Resource storage, entitlement | LMS-04 |
 | LMS-07 | Basic progress/reset | P0 | Implemented | Enrollment | `server/models/CourseProgress.js`, progress controller |
-| LMS-07 | Enrollment-bound progress | P0 | In Progress | Canonical enrollment | LMS-05 |
-| LMS-07 | Resume playback | P1 | Not Started | LessonProgress | LMS-06 |
-| LMS-07 | Student dashboard | P1 | In Progress | Enrollment/progress analytics | Student pages |
+| LMS-07 | Enrollment-bound progress | P0 | Implemented | Canonical enrollment | `server/models/LessonProgress.js`, progress controller |
+| LMS-07 | Resume playback | P1 | In Progress | LessonProgress | Position fields and lesson selection implemented; player persistence pending |
+| LMS-07 | Student dashboard | P1 | In Progress | Canonical enrollment/course list | Student courses and continue-learning UI |
 | LMS-08 | Assignment model | P1 | Implemented | Course ownership | `server/models/Assignment.js` |
 | LMS-08 | Assignment submission | P1 | In Progress | Enrollment/file storage | Learning routes |
 | LMS-08 | Grading/feedback UI | P1 | Not Started | Submission API/UI | LMS-08 |
