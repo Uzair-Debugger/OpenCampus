@@ -1,0 +1,132 @@
+# Testing Strategy
+
+## Test Levels
+
+### Unit
+
+- Auth/password validation.
+- JWT and authorization middleware.
+- Course status transitions.
+- Payment amount and currency calculations.
+- Quiz scoring.
+- Grade boundaries.
+- Certificate eligibility.
+- Search/filter helpers.
+
+### Integration
+
+- Express route + MongoDB.
+- Authentication and role middleware.
+- Course ownership.
+- Enrollment/payment.
+- Progress and media entitlement.
+- Submission/grading.
+- Notification creation.
+- Admin updates and audit events.
+
+### API
+
+Use Supertest or an equivalent HTTP test client only when dependencies are added.
+Test status, response shape, validation, authorization, and pagination.
+
+### Frontend
+
+Use Vitest/React Testing Library or an equivalent modern React stack. Test:
+
+- Auth forms.
+- Route guards.
+- Loading/error/empty states.
+- Course filters.
+- Curriculum editor.
+- Payment/create order UI.
+- Progress/lesson selection.
+- Assignment and quiz forms.
+
+### End-to-End
+
+Use Playwright or a similar browser runner. Test critical role workflows with
+separate browser contexts.
+
+## Critical User Workflows
+
+### Student Registration and Learning
+
+1. Register as student.
+2. Log in.
+3. Browse published courses.
+4. View a preview.
+5. Enroll/free or complete PayPal sandbox purchase.
+6. Start course.
+7. Resume lesson.
+8. Complete lesson.
+9. Submit/complete quiz or assignment.
+10. See progress and notification.
+
+### Instructor Workflow
+
+1. Register/login as instructor.
+2. Create draft course.
+3. Upload image/video.
+4. Add curriculum.
+5. Submit/publish according to policy.
+6. Create assignment/quiz.
+7. Review student submissions.
+8. Grade and notify student.
+
+### Admin Workflow
+
+1. Log in as admin.
+2. Search/disable user.
+3. Change role safely.
+4. Review course.
+5. Approve/reject/archive.
+6. Inspect audit log.
+7. View platform analytics.
+
+## Authorization Test Matrix
+
+| Resource/action | Guest | Student | Owner Instructor | Other Instructor | Admin |
+|---|---|---|---|---|---|
+| Published course read | Allow | Allow | Allow | Allow | Allow |
+| Draft course read | Deny | Deny | Allow | Deny | Allow |
+| Course edit/delete | Deny | Deny | Allow | Deny | Allow |
+| Paid lesson media | Preview only | Enrolled only | Allow owner | Deny | Allow |
+| Own progress | Deny | Allow | N/A | N/A | Audit only |
+| Submission grade | Deny | Deny | Own course only | Deny | Allow |
+| Role/status update | Deny | Deny | Deny | Deny | Allow |
+
+## Provider Test Strategy
+
+- Cloudinary: use sandbox/test credentials or mocked uploader responses.
+- PayPal: use sandbox create/capture and a local mock for CI.
+- Email: use local fake transport or provider sandbox.
+- AI: mock provider responses and test schema/rate-limit handling.
+
+Runtime verification should never use real student, production payment, or
+production media credentials.
+
+## Database Test Strategy
+
+- Dedicated test database or MongoDB ephemeral container.
+- Clean database before each suite.
+- Seed users/courses/enrollments deterministically.
+- Avoid tests that depend on the existing developer MongoDB.
+- Test ObjectId and no-String-ID migration behavior.
+
+## Regression Testing
+
+Run:
+
+- Build/lint on every frontend change.
+- Server syntax and unit tests on every backend change.
+- Integration suite for auth/course/enrollment/payment.
+- E2E suite for critical workflows before release.
+
+## Current Test Status
+
+- Backend Node middleware tests: present.
+- Frontend tests: absent.
+- API integration tests: absent.
+- E2E tests: absent.
+- Database fixture strategy: absent.
+- Payment/provider sandbox verification: runtime required.
