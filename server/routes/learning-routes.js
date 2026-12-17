@@ -8,6 +8,7 @@ const Review = require("../models/Review");
 const Notification = require("../models/Notification");
 const CourseProgress = require("../models/CourseProgress");
 const StudentCourses = require("../models/StudentCourses");
+const { validateObjectIdParam } = require("../middleware/validation");
 const router = express.Router();
 
 router.use(authenticate);
@@ -17,7 +18,7 @@ const ensureEnrolled = async (userId, courseId) => {
   return record?.courses?.some((item) => String(item.courseId) === String(courseId));
 };
 
-router.post("/courses/:courseId/reviews", authorize("student"), async (req, res, next) => {
+router.post("/courses/:courseId/reviews", validateObjectIdParam("courseId"), authorize("student"), async (req, res, next) => {
   try {
     if (!(await ensureEnrolled(req.user._id, req.params.courseId))) {
       return res.status(403).json({ success: false, message: "Enroll before reviewing this course" });
@@ -34,7 +35,7 @@ router.post("/courses/:courseId/reviews", authorize("student"), async (req, res,
   } catch (error) { next(error); }
 });
 
-router.get("/courses/:courseId/reviews", async (req, res, next) => {
+router.get("/courses/:courseId/reviews", validateObjectIdParam("courseId"), async (req, res, next) => {
   try {
     const [reviews, summary] = await Promise.all([
       Review.find({ courseId: req.params.courseId }).populate("studentId", "userName").sort({ createdAt: -1 }),
@@ -47,7 +48,7 @@ router.get("/courses/:courseId/reviews", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get("/courses/:courseId/assignments", async (req, res, next) => {
+router.get("/courses/:courseId/assignments", validateObjectIdParam("courseId"), async (req, res, next) => {
   try {
     const course = await Course.findById(req.params.courseId).select("instructorId");
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
@@ -55,12 +56,24 @@ router.get("/courses/:courseId/assignments", async (req, res, next) => {
     if (!isOwner && !(await ensureEnrolled(req.user._id, req.params.courseId))) {
       return res.status(403).json({ success: false, message: "Course access required" });
     }
-    res.json({ success: true, data: await Assignment.find({ courseId: req.params.courseId }).sort({ dueAt: 1 }) });
+    const assignments = await Assignment.find({ courseId: req.params.courseId }).sort({ dueAt: 1 }).lean();
+    const safeAssignments = isOwner || req.user.role === "admin"
+      ? assignments
+      : assignments.map((assignment) => ({
+          ...assignment,
+          submissions: assignment.submissions?.filter((submission) => String(submission.studentId) === String(req.user._id)) || []
+        }));
+    res.json({ success: true, data: safeAssignments });
   } catch (error) { next(error); }
 });
 
-router.post("/courses/:courseId/assignments", authorize("instructor", "admin"), async (req, res, next) => {
+router.post("/courses/:courseId/assignments", validateObjectIdParam("courseId"), authorize("instructor", "admin"), async (req, res, next) => {
   try {
+    const course = await Course.findById(req.params.courseId).select("instructorId");
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+    if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Not authorized to manage this course" });
+    }
     const assignment = await Assignment.create({
       courseId: req.params.courseId,
       instructorId: req.user._id,
@@ -73,7 +86,7 @@ router.post("/courses/:courseId/assignments", authorize("instructor", "admin"), 
   } catch (error) { next(error); }
 });
 
-router.post("/assignments/:id/submissions", authorize("student"), async (req, res, next) => {
+router.post("/assignments/:id/submissions", validateObjectIdParam("id"), authorize("student"), async (req, res, next) => {
   try {
     const assignment = await Assignment.findById(req.params.id);
     if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
@@ -93,10 +106,14 @@ router.post("/assignments/:id/submissions", authorize("student"), async (req, re
   } catch (error) { next(error); }
 });
 
-router.patch("/assignments/:id/submissions/:studentId/grade", authorize("instructor", "admin"), async (req, res, next) => {
+router.patch("/assignments/:id/submissions/:studentId/grade", validateObjectIdParam("id"), validateObjectIdParam("studentId"), authorize("instructor", "admin"), async (req, res, next) => {
   try {
     const assignment = await Assignment.findById(req.params.id);
     if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
+    const course = await Course.findById(assignment.courseId).select("instructorId");
+    if (req.user.role !== "admin" && String(course?.instructorId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Not authorized to grade this course" });
+    }
     const submission = assignment.submissions.find((item) => String(item.studentId) === req.params.studentId);
     if (!submission) return res.status(404).json({ success: false, message: "Submission not found" });
     if (req.body.score < 0 || req.body.score > assignment.maxScore) {
@@ -111,15 +128,26 @@ router.patch("/assignments/:id/submissions/:studentId/grade", authorize("instruc
   } catch (error) { next(error); }
 });
 
-router.get("/courses/:courseId/quizzes", async (req, res, next) => {
+router.get("/courses/:courseId/quizzes", validateObjectIdParam("courseId"), async (req, res, next) => {
   try {
-    const quizzes = await Quiz.find({ courseId: req.params.courseId }).select("-attempts");
-    res.json({ success: true, data: quizzes });
+    const quizzes = await Quiz.find({ courseId: req.params.courseId }).select("-attempts").lean();
+    const safeQuizzes = req.user.role === "student"
+      ? quizzes.map((quiz) => ({
+          ...quiz,
+          questions: quiz.questions.map(({ correctOption, ...question }) => question)
+        }))
+      : quizzes;
+    res.json({ success: true, data: safeQuizzes });
   } catch (error) { next(error); }
 });
 
-router.post("/courses/:courseId/quizzes", authorize("instructor", "admin"), async (req, res, next) => {
+router.post("/courses/:courseId/quizzes", validateObjectIdParam("courseId"), authorize("instructor", "admin"), async (req, res, next) => {
   try {
+    const course = await Course.findById(req.params.courseId).select("instructorId");
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+    if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
+      return res.status(403).json({ success: false, message: "Not authorized to manage this course" });
+    }
     if (!req.body.title || !Array.isArray(req.body.questions) || !req.body.questions.length) {
       return res.status(400).json({ success: false, message: "Title and at least one question are required" });
     }
@@ -128,7 +156,7 @@ router.post("/courses/:courseId/quizzes", authorize("instructor", "admin"), asyn
   } catch (error) { next(error); }
 });
 
-router.post("/quizzes/:id/attempt", authorize("student"), async (req, res, next) => {
+router.post("/quizzes/:id/attempt", validateObjectIdParam("id"), authorize("student"), async (req, res, next) => {
   try {
     const quiz = await Quiz.findById(req.params.id);
     if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
@@ -153,7 +181,7 @@ router.get("/notifications", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch("/notifications/:id/read", async (req, res, next) => {
+router.patch("/notifications/:id/read", validateObjectIdParam("id"), async (req, res, next) => {
   try {
     const notification = await Notification.findOneAndUpdate({ _id: req.params.id, userId: req.user._id }, { readAt: new Date() }, { new: true });
     if (!notification) return res.status(404).json({ success: false, message: "Notification not found" });

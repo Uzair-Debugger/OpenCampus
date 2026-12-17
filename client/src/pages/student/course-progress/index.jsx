@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VideoPlayer from "@/components/video-player";
-import { AuthContext } from "@/context/auth-context";
 import { StudentContext } from "@/context/student-context";
 import {
   getCurrentCourseProgressService,
@@ -24,7 +23,6 @@ import { useNavigate, useParams } from "react-router-dom";
 
 function StudentViewCourseProgressPage() {
   const navigate = useNavigate();
-  const { auth } = useContext(AuthContext);
   const { studentCurrentCourseProgress, setStudentCurrentCourseProgress } =
     useContext(StudentContext);
   const [lockCourse, setLockCourse] = useState(false);
@@ -36,7 +34,7 @@ function StudentViewCourseProgressPage() {
   const { id } = useParams();
 
   async function fetchCurrentCourseProgress() {
-    const response = await getCurrentCourseProgressService(auth?.user?._id, id);
+    const response = await getCurrentCourseProgressService(id);
     if (response?.success) {
       if (!response?.data?.isPurchased) {
         setLockCourse(true);
@@ -78,7 +76,6 @@ function StudentViewCourseProgressPage() {
   async function updateCourseProgress() {
     if (currentLecture) {
       const response = await markLectureAsViewedService(
-        auth?.user?._id,
         studentCurrentCourseProgress?.courseDetails?._id,
         currentLecture._id
       );
@@ -91,7 +88,6 @@ function StudentViewCourseProgressPage() {
 
   async function handleRewatchCourse() {
     const response = await resetCourseProgressService(
-      auth?.user?._id,
       studentCurrentCourseProgress?.courseDetails?._id
     );
 

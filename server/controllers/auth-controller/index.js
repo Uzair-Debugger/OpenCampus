@@ -1,29 +1,19 @@
 const User = require("../../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { successResponse, errorResponse } = require("../../middleware/http-middleware");
 
-const registerUser = async (req, res) => {
+const registerUser = async (req, res, next) => {
+ try {
   const { userName, userEmail, password, role } = req.body;
-  if (!userName?.trim() || !userEmail?.trim() || !password) {
-    return res.status(400).json({ success: false, message: "Name, email and password are required" });
-  }
-  if (password.length < 8) {
-    return res.status(400).json({ success: false, message: "Password must contain at least 8 characters" });
-  }
-  if (!["student", "instructor"].includes(role)) {
-    return res.status(400).json({ success: false, message: "Role must be student or instructor" });
-  }
-
   const normalizedEmail = userEmail.toLowerCase().trim();
+  const normalizedName = userName.trim();
   const existingUser = await User.findOne({
-    $or: [{ userEmail: normalizedEmail }, { userName }],
+    $or: [{ userEmail: normalizedEmail }, { userName: normalizedName }],
   });
 
   if (existingUser) {
-    return res.status(400).json({
-      success: false,
-      message: "User name or user email already exists",
-    });
+    return errorResponse(res, 409, "CONFLICT", "User name or user email already exists");
   }
 
   const hashPassword = await bcrypt.hash(password, 10);
@@ -36,42 +26,32 @@ const registerUser = async (req, res) => {
 
   await newUser.save();
 
-  return res.status(201).json({
-    success: true,
-    message: "User registered successfully!",
-  });
+  return successResponse(res, 201, null, "User registered successfully!");
+ } catch (error) {
+  next(error);
+ }
 };
 
-const loginUser = async (req, res) => {
+const loginUser = async (req, res, next) => {
+ try {
   const { userEmail, password } = req.body;
 
   const checkUser = await User.findOne({ userEmail: String(userEmail).toLowerCase().trim() });
 
   if (!checkUser || !(await bcrypt.compare(password, checkUser.password))) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid credentials",
-    });
+    return errorResponse(res, 401, "INVALID_CREDENTIALS", "Invalid credentials");
   }
   if (!checkUser.isActive) {
-    return res.status(403).json({ success: false, message: "This account has been disabled" });
+    return errorResponse(res, 403, "ACCOUNT_DISABLED", "This account has been disabled");
   }
 
   const accessToken = jwt.sign(
-    {
-      _id: checkUser._id,
-      userName: checkUser.userName,
-      userEmail: checkUser.userEmail,
-      role: checkUser.role,
-    },
-    process.env.JWT_SECRET || "development-only-secret",
+    { _id: checkUser._id },
+    process.env.JWT_SECRET,
     { expiresIn: "120m" }
   );
 
-  res.status(200).json({
-    success: true,
-    message: "Logged in successfully",
-    data: {
+  return successResponse(res, 200, {
       accessToken,
       user: {
         _id: checkUser._id,
@@ -79,8 +59,10 @@ const loginUser = async (req, res) => {
         userEmail: checkUser.userEmail,
         role: checkUser.role,
       },
-    },
-  });
+    }, "Logged in successfully");
+ } catch (error) {
+  next(error);
+ }
 };
 
 module.exports = { registerUser, loginUser };

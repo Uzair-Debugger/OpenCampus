@@ -90,10 +90,8 @@ const getStudentViewCourseDetails = async (req, res) => {
 
 const checkCoursePurchaseInfo = async (req, res) => {
   try {
-    const { id, studentId } = req.params;
-    if (String(req.user._id) !== String(studentId) && req.user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Not authorized" });
-    }
+    const { id } = req.params;
+    const studentId = req.user._id;
     const studentCourses = await StudentCourses.findOne({
       userId: studentId,
     });

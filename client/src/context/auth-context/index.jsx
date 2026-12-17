@@ -13,32 +13,48 @@ export default function AuthProvider({ children }) {
     user: null,
   });
   const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
 
   async function handleRegisterUser(event) {
     event.preventDefault();
-    await registerService(signUpFormData);
-    setSignInFormData({ ...signInFormData, userEmail: signUpFormData.userEmail });
+    setAuthLoading(true);
+    setAuthError("");
+    setAuthMessage("");
+    try {
+      const data = await registerService(signUpFormData);
+      setSignInFormData({ ...signInFormData, userEmail: signUpFormData.userEmail });
+      setAuthMessage(data?.message || "Account created successfully.");
+    } catch (error) {
+      setAuthError(error?.response?.data?.message || "Unable to create account.");
+    } finally {
+      setAuthLoading(false);
+    }
   }
 
   async function handleLoginUser(event) {
     event.preventDefault();
-    const data = await loginService(signInFormData);
-    console.log(data, "datadatadatadatadata");
-
-    if (data.success) {
-      sessionStorage.setItem(
-        "accessToken",
-        JSON.stringify(data.data.accessToken)
-      );
-      setAuth({
-        authenticate: true,
-        user: data.data.user,
-      });
-    } else {
+    setAuthLoading(true);
+    setAuthError("");
+    setAuthMessage("");
+    try {
+      const data = await loginService(signInFormData);
+      if (data.success) {
+        sessionStorage.setItem("accessToken", JSON.stringify(data.data.accessToken));
+        setAuth({ authenticate: true, user: data.data.user });
+      } else {
+        setAuth({ authenticate: false, user: null });
+        setAuthError(data?.message || "Unable to sign in.");
+      }
+    } catch (error) {
       setAuth({
         authenticate: false,
         user: null,
       });
+      setAuthError(error?.response?.data?.message || "Unable to sign in.");
+    } finally {
+      setAuthLoading(false);
     }
   }
 
@@ -61,7 +77,6 @@ export default function AuthProvider({ children }) {
         setLoading(false);
       }
     } catch (error) {
-      console.log(error);
       if (!error?.response?.data?.success) {
         setAuth({
           authenticate: false,
@@ -73,17 +88,21 @@ export default function AuthProvider({ children }) {
   }
 
   function resetCredentials() {
+    sessionStorage.removeItem("accessToken");
     setAuth({
       authenticate: false,
       user: null,
     });
   }
 
+  function clearAuthFeedback() {
+    setAuthError("");
+    setAuthMessage("");
+  }
+
   useEffect(() => {
     checkAuthUser();
   }, []);
-
-  console.log(auth, "gf");
 
   return (
     <AuthContext.Provider
@@ -96,6 +115,10 @@ export default function AuthProvider({ children }) {
         handleLoginUser,
         auth,
         resetCredentials,
+        authLoading,
+        authError,
+        authMessage,
+        clearAuthFeedback,
       }}
     >
       {loading ? <Skeleton /> : children}

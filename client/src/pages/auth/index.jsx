@@ -22,9 +22,14 @@ function AuthPage() {
     setSignUpFormData,
     handleRegisterUser,
     handleLoginUser,
+    authLoading,
+    authError,
+    authMessage,
+    clearAuthFeedback,
   } = useContext(AuthContext);
 
   function handleTabChange(value) {
+    clearAuthFeedback();
     setActiveTab(value);
   }
 
@@ -32,7 +37,8 @@ function AuthPage() {
     return (
       signInFormData &&
       signInFormData.userEmail !== "" &&
-      signInFormData.password !== ""
+      signInFormData.password !== "" &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signInFormData.userEmail)
     );
   }
 
@@ -41,11 +47,10 @@ function AuthPage() {
       signUpFormData &&
       signUpFormData.userName !== "" &&
       signUpFormData.userEmail !== "" &&
-      signUpFormData.password !== ""
+      signUpFormData.password.length >= 8 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signUpFormData.userEmail)
     );
   }
-
-  console.log(signInFormData);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -75,6 +80,8 @@ function AuthPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
+                {authError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{authError}</p> : null}
+                {authMessage ? <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">{authMessage}</p> : null}
                 <CommonForm
                   formControls={signInFormControls}
                   buttonText={"Sign In"}
@@ -82,6 +89,7 @@ function AuthPage() {
                   setFormData={setSignInFormData}
                   isButtonDisabled={!checkIfSignInFormIsValid()}
                   handleSubmit={handleLoginUser}
+                  isSubmitting={authLoading}
                 />
               </CardContent>
             </Card>
@@ -95,6 +103,8 @@ function AuthPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
+                {authError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{authError}</p> : null}
+                {authMessage ? <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">{authMessage}</p> : null}
                 <div className="grid gap-2">
                   <label className="text-sm font-medium" htmlFor="role">Account type</label>
                   <select
@@ -114,6 +124,7 @@ function AuthPage() {
                   setFormData={setSignUpFormData}
                   isButtonDisabled={!checkIfSignUpFormIsValid()}
                   handleSubmit={handleRegisterUser}
+                  isSubmitting={authLoading}
                 />
               </CardContent>
             </Card>
