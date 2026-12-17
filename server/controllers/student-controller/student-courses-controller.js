@@ -2,10 +2,7 @@ const StudentCourses = require("../../models/StudentCourses");
 
 const getCoursesByStudentId = async (req, res) => {
   try {
-    const { studentId } = req.params;
-    if (String(req.user._id) !== String(studentId) && req.user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Not authorized" });
-    }
+    const studentId = req.user._id;
     const studentBoughtCourses = await StudentCourses.findOne({
       userId: studentId,
     });

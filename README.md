@@ -192,11 +192,11 @@ MERN_LMS_With_Paypal_Integration/
    ```env
    MONGO_URI=mongodb://localhost/lms_db
    PORT=5000
-   JWT_SECRET=your_jwt_secret_key
+   JWT_SECRET=replace-with-at-least-32-random-characters
    CLIENT_URL=http://localhost:5173
    PAYPAL_CLIENT_ID=your_paypal_client_id
    PAYPAL_SECRET_ID=your_paypal_secret_id
-   CLOUDINARY_NAME=your_cloudinary_name
+   CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
    CLOUDINARY_API_KEY=your_cloudinary_api_key
    CLOUDINARY_API_SECRET=your_cloudinary_api_secret
    ```
