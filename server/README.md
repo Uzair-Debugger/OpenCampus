@@ -308,7 +308,7 @@ Response: Progress object
    CLIENT_URL=http://localhost:5173
    PAYPAL_CLIENT_ID=your_paypal_client_id
    PAYPAL_SECRET_ID=your_paypal_secret_id
-   CLOUDINARY_NAME=your_cloudinary_name
+   CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
    CLOUDINARY_API_KEY=your_cloudinary_api_key
    CLOUDINARY_API_SECRET=your_cloudinary_api_secret
    NODE_ENV=development
@@ -438,7 +438,7 @@ Configure Cloudinary API credentials for video/image uploads.
 - `CLIENT_URL` – Frontend URL for CORS
 - `PAYPAL_CLIENT_ID` – PayPal client ID
 - `PAYPAL_SECRET_ID` – PayPal secret
-- `CLOUDINARY_NAME` – Cloudinary account name
+- `CLOUDINARY_CLOUD_NAME` – Cloudinary account/cloud name
 - `CLOUDINARY_API_KEY` – Cloudinary API key
 - `CLOUDINARY_API_SECRET` – Cloudinary secret
 
