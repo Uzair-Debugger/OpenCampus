@@ -1,5 +1,7 @@
 const express = require("express");
 const multer = require("multer");
+const fs = require("fs");
+const Course = require("../../models/Course");
 const {
   uploadMediaToCloudinary,
   deleteMediaFromCloudinary,
@@ -10,19 +12,38 @@ const authenticate = require("../../middleware/auth-middleware");
 const { authorize } = require("../../middleware/auth-middleware");
 router.use(authenticate, authorize("instructor", "admin"));
 
-const upload = multer({ dest: "uploads/" });
+const upload = multer({
+  dest: "uploads/",
+  limits: { fileSize: 500 * 1024 * 1024, files: 10 },
+  fileFilter: (req, file, cb) => {
+    if (!["video/", "image/"].some((type) => file.mimetype.startsWith(type))) {
+      const error = new Error("Only image and video uploads are allowed");
+      error.status = 400;
+      error.code = "INVALID_FILE_TYPE";
+      return cb(error);
+    }
+    cb(null, true);
+  },
+});
+
+function removeTempFile(file) {
+  if (file?.path) {
+    fs.unlink(file.path, () => {});
+  }
+}
 
 router.post("/upload", upload.single("file"), async (req, res) => {
   try {
     const result = await uploadMediaToCloudinary(req.file.path);
+    removeTempFile(req.file);
     res.status(200).json({
       success: true,
       data: result,
     });
   } catch (e) {
-    console.log(e);
+    removeTempFile(req.file);
 
-    res.status(500).json({ success: false, message: "Error uploading file" });
+    return res.status(500).json({ success: false, code: "UPLOAD_FAILED", message: "Error uploading file" });
   }
 });
 
@@ -36,6 +57,12 @@ router.delete("/delete/:id", async (req, res) => {
         message: "Assest Id is required",
       });
     }
+    const ownedFilter = { "curriculum.public_id": id };
+    if (req.user.role !== "admin") ownedFilter.instructorId = req.user._id;
+    const ownedCourse = await Course.findOne(ownedFilter);
+    if (req.user.role !== "admin" && !ownedCourse) {
+      return res.status(403).json({ success: false, code: "FORBIDDEN", message: "Not authorized to delete this media asset" });
+    }
 
     await deleteMediaFromCloudinary(id);
 
@@ -44,8 +71,6 @@ router.delete("/delete/:id", async (req, res) => {
       message: "Assest deleted successfully from cloudinary",
     });
   } catch (e) {
-    console.log(e);
-
     res.status(500).json({ success: false, message: "Error deleting file" });
   }
 });
@@ -57,13 +82,14 @@ router.post("/bulk-upload", upload.array("files", 10), async (req, res) => {
     );
 
     const results = await Promise.all(uploadPromises);
+    req.files.forEach(removeTempFile);
 
     res.status(200).json({
       success: true,
       data: results,
     });
   } catch (event) {
-    console.log(event);
+    req.files?.forEach(removeTempFile);
 
     res
       .status(500)

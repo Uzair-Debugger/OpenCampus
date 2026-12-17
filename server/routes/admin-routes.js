@@ -5,6 +5,8 @@ const User = require("../models/User");
 const Course = require("../models/Course");
 const Order = require("../models/Order");
 const router = express.Router();
+const { validateObjectIdParam } = require("../middleware/validation");
+const { errorResponse } = require("../middleware/http-middleware");
 
 router.use(authenticate, authorize("admin"));
 
@@ -43,19 +45,29 @@ router.get("/users", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.patch("/users/:id", async (req, res, next) => {
+router.patch("/users/:id", validateObjectIdParam("id"), async (req, res, next) => {
   try {
     const allowed = {};
     if (["student", "instructor", "admin"].includes(req.body.role)) allowed.role = req.body.role;
     if (typeof req.body.isActive === "boolean") allowed.isActive = req.body.isActive;
     if (!Object.keys(allowed).length) return res.status(400).json({ success: false, message: "No valid user fields supplied" });
+    const target = await User.findById(req.params.id);
+    if (!target) return res.status(404).json({ success: false, message: "User not found" });
+    if (target.role === "admin" && allowed.role !== undefined && allowed.role !== "admin") {
+      const adminCount = await User.countDocuments({ role: "admin", isActive: true });
+      if (adminCount <= 1) return errorResponse(res, 409, "LAST_ADMIN", "Cannot change the role of the last active admin");
+    }
+    if (target.role === "admin" && allowed.isActive === false) {
+      const adminCount = await User.countDocuments({ role: "admin", isActive: true });
+      if (adminCount <= 1) return errorResponse(res, 409, "LAST_ADMIN", "Cannot disable the last active admin");
+    }
     const user = await User.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true }).select("-password");
     if (!user) return res.status(404).json({ success: false, message: "User not found" });
     res.json({ success: true, data: user });
   } catch (error) { next(error); }
 });
 
-router.patch("/courses/:id/publish", async (req, res, next) => {
+router.patch("/courses/:id/publish", validateObjectIdParam("id"), async (req, res, next) => {
   try {
     const course = await Course.findByIdAndUpdate(req.params.id, { isPublised: Boolean(req.body.published) }, { new: true });
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });

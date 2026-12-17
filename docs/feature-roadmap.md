@@ -77,7 +77,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Production startup fails on missing JWT/database/provider configuration.
 - No route accepts user identity for access decisions if JWT identity differs.
 
-**Status:** In Progress
+**Status:** Implemented; manual provider/database verification pending
 
 ## Phase 1: Canonical Enrollment and Course Delivery
 

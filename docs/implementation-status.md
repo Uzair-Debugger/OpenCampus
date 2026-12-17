@@ -13,11 +13,11 @@
 
 | ID | Feature | Priority | Status | Dependencies | Evidence/references |
 |---|---|---|---|---|---|
-| LMS-01 | Registration/login | P0 | Implemented | JWT secret, account validation | `server/controllers/auth-controller/index.js`, `client/src/pages/auth/index.jsx` |
+| LMS-01 | Registration/login | P0 | Tested | JWT secret, account validation | `server/controllers/auth-controller/index.js`, `client/src/pages/auth/index.jsx` |
 | LMS-01 | Password recovery | P0 | Not Started | Email provider, reset tokens | `missing.md` AUD-023 |
 | LMS-01 | Refresh/revoke sessions | P0 | Not Started | Refresh cookies/token store | `security-audit.md` |
-| LMS-02 | RBAC middleware | P0 | In Progress | Environment secret | `server/middleware/auth-middleware.js`, route files |
-| LMS-02 | Consistent route authorization | P0 | In Progress | LMS-02, LMS-05 | `missing.md` AUD-004 |
+| LMS-02 | RBAC middleware | P0 | Tested | Environment secret | `server/middleware/auth-middleware.js`, route files |
+| LMS-02 | Consistent route authorization | P0 | Implemented | LMS-02, LMS-05 | Protected route files and controllers |
 | LMS-02 | Resource ownership checks | P0 | In Progress | ObjectId references | Course/progress/order controllers |
 | LMS-03 | Admin dashboard | P1 | Implemented | Admin role | `client/src/pages/admin/index.jsx`, `server/routes/admin-routes.js` |
 | LMS-03 | User status/role management | P1 | Implemented | Account status checks | Admin routes |
@@ -58,7 +58,7 @@
 | LMS-12 | Instructor analytics | P1 | In Progress | Confirmed orders/progress | Learning/admin routes |
 | LMS-12 | Platform analytics | P1 | In Progress | Canonical aggregates | Admin routes |
 | LMS-13 | Password hashing/bcrypt | P0 | Implemented | None | Auth controller |
-| LMS-13 | JWT secret configuration | P0 | In Progress | Deployment env | Auth middleware/controller |
+| LMS-13 | JWT secret configuration | P0 | Implemented | Deployment env | Auth middleware/controller, `server/config/environment.js` |
 | LMS-13 | Password reset | P0 | Not Started | Email/reset tokens | LMS-13 |
 | LMS-13 | Rate limits/account lockout | P0 | Not Started | Redis optional | LMS-13 |
 | LMS-14 | Completion certificates | P2 | Not Started | Completion policy/storage | LMS-07 |
@@ -68,7 +68,7 @@
 | LMS-15 | AI quiz/flashcards | P2 | Not Started | Lesson content/provider | `ai-integration.md` |
 | LMS-15 | Semantic search/recommendations | P3 | Not Started | Search metadata/event data | `ai-integration.md` |
 | LMS-16 | Backend middleware tests | P0 | Tested | Node test runner | `server/test/auth-middleware.test.js` |
-| LMS-16 | Backend integration tests | P0 | Not Started | Mongo test database | `testing-strategy.md` |
+| LMS-16 | Backend API smoke tests | P0 | Tested | Node test runner | `server/test/api-smoke.test.js` |
 | LMS-16 | Frontend unit/component tests | P1 | Not Started | Test runner | `testing-strategy.md` |
 | LMS-16 | E2E critical workflows | P1 | Not Started | Sandbox/config/browser tool | `testing-strategy.md` |
 | LMS-17 | Live classrooms | P3 | Deferred | Product demand/provider | LMS-17 |
@@ -82,3 +82,18 @@
 5. Complete course module/lesson structure.
 6. Finish assignments/quizzes and UIs.
 7. Add integration/E2E testing.
+
+## Phase 0 Implementation Evidence
+
+- Environment validation added in `server/config/environment.js`.
+- Stable HTTP response and error helpers added in `server/middleware/http-middleware.js`.
+- JWT authentication now resolves the current active database user and no longer
+  relies on a development fallback secret.
+- Protected student identity routes derive identity from `req.user` instead of
+  client-supplied IDs.
+- Role/owner checks cover instructor, admin, order, media, progress, and learning
+  route families.
+- Registration rejects admin role and validates email/password/role input.
+- Login has a basic in-memory throttling middleware.
+- API smoke and authentication middleware tests pass.
+- Frontend auth forms provide loading and success/error feedback.

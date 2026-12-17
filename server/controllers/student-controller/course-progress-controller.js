@@ -80,9 +80,6 @@ const getCurrentCourseProgress = async (req, res) => {
   try {
     const { courseId } = req.params;
     const userId = req.user._id;
-    if (req.params.userId && String(req.params.userId) !== String(userId) && req.user.role !== "admin") {
-      return res.status(403).json({ success: false, message: "Not authorized" });
-    }
 
     const studentPurchasedCourses = await StudentCourses.findOne({ userId });
 

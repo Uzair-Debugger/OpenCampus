@@ -7,13 +7,11 @@ import {
   checkCoursePurchaseInfoService,
   fetchStudentViewCourseListService,
 } from "@/services";
-import { AuthContext } from "@/context/auth-context";
 import { useNavigate } from "react-router-dom";
 
 function StudentHomePage() {
   const { studentViewCoursesList, setStudentViewCoursesList } =
     useContext(StudentContext);
-  const { auth } = useContext(AuthContext);
   const navigate = useNavigate();
 
   function handleNavigateToCoursesPage(getCurrentId) {
@@ -35,8 +33,7 @@ function StudentHomePage() {
 
   async function handleCourseNavigate(getCurrentCourseId) {
     const response = await checkCoursePurchaseInfoService(
-      getCurrentCourseId,
-      auth?.user?._id
+      getCurrentCourseId
     );
 
     if (response?.success) {

@@ -11,7 +11,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filterOptions, sortOptions } from "@/config";
-import { AuthContext } from "@/context/auth-context";
 import { StudentContext } from "@/context/student-context";
 import {
   checkCoursePurchaseInfoService,
@@ -46,7 +45,6 @@ function StudentViewCoursesPage() {
     setLoadingState,
   } = useContext(StudentContext);
   const navigate = useNavigate();
-  const { auth } = useContext(AuthContext);
 
   function handleFilterOnChange(getSectionId, getCurrentOption) {
     let cpyFilters = { ...filters };
@@ -89,8 +87,7 @@ function StudentViewCoursesPage() {
 
   async function handleCourseNavigate(getCurrentCourseId) {
     const response = await checkCoursePurchaseInfoService(
-      getCurrentCourseId,
-      auth?.user?._id
+      getCurrentCourseId
     );
 
     if (response?.success) {

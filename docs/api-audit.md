@@ -29,10 +29,10 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Response/Error | Status | Improvements |
 |---|---|---|---|---|---|---|---|---|
-| `/auth/register` | POST | Create account | No | Public registration allowlisted | Partial | Success/error JSON | Implemented, incomplete | Add email/password validation, verify flow, return no sensitive data |
-| `/auth/login` | POST | Return JWT | No | Public | Partial | Success/error JSON | Implemented, incomplete | Add rate limiting, active status, refresh/revocation |
-| `/auth/check-auth` | GET | Return JWT identity | Bearer | Authenticated | Token | Success/error JSON | Implemented | Return current user status and permissions, not stale claims |
-| `/auth/logout` | POST | Clear client session | Intended | Authenticated | None | No server route found | Missing | Implement refresh/session revocation |
+| `/auth/register` | POST | Create account | No | Public registration allowlisted | Email/password/role validation | Stable success/error JSON | Implemented, Phase 0 complete | Add verification flow during later account-security work |
+| `/auth/login` | POST | Return JWT | No | Public | Email/password validation and in-memory rate limit | Stable success/error JSON | Implemented, Phase 0 complete | Add distributed rate limiting and refresh/revocation |
+| `/auth/check-auth` | GET | Return JWT identity | Bearer | Authenticated active account | Token and database user lookup | Stable success/error JSON | Implemented | Return permissions/refresh in later account-security work |
+| `/auth/logout` | POST | Clear server-facing auth event | Bearer | Authenticated | Token | Stable success/error JSON | Implemented as token-scoped client logout | Add refresh/session revocation |
 
 ## Instructor APIs
 
