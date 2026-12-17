@@ -3,12 +3,13 @@ const Order = require("../../models/Order");
 const Course = require("../../models/Course");
 const StudentCourses = require("../../models/StudentCourses");
 const Enrollment = require("../../models/Enrollment");
+const { isPublicCourse } = require("../../services/course-visibility");
 
 const createOrder = async (req, res) => {
   try {
     const { courseId } = req.body;
     const course = await Course.findById(courseId);
-    if (!course || (!course.isPublised && course.status !== "published")) {
+    if (!isPublicCourse(course)) {
       return res.status(404).json({ success: false, message: "Published course not found" });
     }
     const existing = await Enrollment.findOne({ userId: req.user._id, courseId });
