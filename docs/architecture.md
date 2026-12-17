@@ -43,6 +43,9 @@ Current organization:
 - Mongoose models mix embedded and referenced data.
 - PayPal and Cloudinary are integrated through helper modules.
 - Cross-cutting concerns are not yet centralized.
+- Phase 2 keeps course modules/lessons embedded in `Course`, while assignment
+  submissions, quiz attempts, and private assignment file metadata use
+  dedicated collections.
 
 Primary files:
 
@@ -214,6 +217,31 @@ Validation must cover:
 - Course and enrollment state.
 - Uploaded file type and size.
 - State-transition legality.
+
+### Phase 2 Assessment Flow
+
+```mermaid
+sequenceDiagram
+    participant UI as React assessment UI
+    participant API as Express /api
+    participant DB as MongoDB
+    participant Media as Cloudinary
+    UI->>API: Authenticated authoring/submission request
+    API->>DB: Verify current user, course owner or Enrollment
+    API->>DB: Persist Assignment/Submission or Quiz/QuizAttempt
+    API->>Media: Upload private raw file (optional)
+    Media-->>API: Authenticated asset ID and metadata
+    API->>DB: Persist owner-scoped AssignmentFile reference
+    UI->>API: Request file download URL
+    API->>DB: Verify course access and file relationship
+    API-->>UI: Five-minute signed download URL
+```
+
+Assignments and quizzes remain in the existing Express application. The
+service-level rules live in `server/services/assessment-service.js`; route
+handlers derive actor identity from JWT middleware. MongoDB-backed transactions
+are not currently required for normal submission writes; unique attempt indexes
+and explicit conflict responses prevent duplicate numbered attempts.
 
 ## 5. Database Design Improvements
 

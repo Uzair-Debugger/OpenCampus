@@ -17,7 +17,7 @@ import {
   resetCourseProgressService,
 } from "@/services";
 import { Check, ChevronLeft, ChevronRight, Play } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import Confetti from "react-confetti";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -33,7 +33,7 @@ function StudentViewCourseProgressPage() {
   const [isSideBarOpen, setIsSideBarOpen] = useState(true);
   const { id } = useParams();
 
-  async function fetchCurrentCourseProgress() {
+  const fetchCurrentCourseProgress = useCallback(async () => {
     const response = await getCurrentCourseProgressService(id);
     if (response?.success) {
       if (!response?.data?.isPurchased) {
@@ -71,9 +71,9 @@ function StudentViewCourseProgressPage() {
         }
       }
     }
-  }
+  }, [id, setStudentCurrentCourseProgress]);
 
-  async function updateCourseProgress() {
+  const updateCourseProgress = useCallback(async () => {
     if (currentLecture) {
       const response = await markLectureAsViewedService(
         studentCurrentCourseProgress?.courseDetails?._id,
@@ -84,6 +84,16 @@ function StudentViewCourseProgressPage() {
         fetchCurrentCourseProgress();
       }
     }
+  }, [currentLecture, studentCurrentCourseProgress?.courseDetails?._id, fetchCurrentCourseProgress]);
+
+  async function completeTextLesson() {
+    if (!currentLecture) return;
+    const response = await markLectureAsViewedService(
+      studentCurrentCourseProgress?.courseDetails?._id,
+      currentLecture._id,
+      { completed: true }
+    );
+    if (response?.success) fetchCurrentCourseProgress();
   }
 
   async function handleRewatchCourse() {
@@ -101,11 +111,11 @@ function StudentViewCourseProgressPage() {
 
   useEffect(() => {
     fetchCurrentCourseProgress();
-  }, [id]);
+  }, [fetchCurrentCourseProgress]);
 
   useEffect(() => {
     if (currentLecture?.progressValue === 1) updateCourseProgress();
-  }, [currentLecture]);
+  }, [currentLecture, updateCourseProgress]);
 
   useEffect(() => {
     if (showConfetti) setTimeout(() => setShowConfetti(false), 15000);
@@ -127,6 +137,12 @@ function StudentViewCourseProgressPage() {
             <ChevronLeft className="h-4 w-4 mr-2" />
             Back to My Courses Page
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => navigate(`/course/${id}/assessments`)}
+          >
+            Assignments & quizzes
+          </Button>
           <h1 className="text-lg font-bold hidden md:block">
             {studentCurrentCourseProgress?.courseDetails?.title}
           </h1>
@@ -145,13 +161,21 @@ function StudentViewCourseProgressPage() {
             isSideBarOpen ? "mr-[400px]" : ""
           } transition-all duration-300`}
         >
-          <VideoPlayer
-            width="100%"
-            height="500px"
-            url={currentLecture?.videoUrl}
-            onProgressUpdate={setCurrentLecture}
-            progressData={currentLecture}
-          />
+          {currentLecture?.type === "text" ? (
+            <section className="max-h-[500px] overflow-y-auto bg-white p-8 text-gray-900">
+              <h2 className="mb-4 text-2xl font-bold">{currentLecture.title}</h2>
+              <p className="whitespace-pre-wrap">{currentLecture.content}</p>
+              <Button className="mt-6" onClick={completeTextLesson}>Mark lesson complete</Button>
+            </section>
+          ) : (
+            <VideoPlayer
+              width="100%"
+              height="500px"
+              url={currentLecture?.videoUrl}
+              onProgressUpdate={setCurrentLecture}
+              progressData={currentLecture}
+            />
+          )}
           <div className="p-6 bg-[#1c1d1f]">
             <h2 className="text-2xl font-bold mb-2">{currentLecture?.title}</h2>
           </div>

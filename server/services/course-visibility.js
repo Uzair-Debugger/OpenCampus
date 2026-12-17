@@ -39,6 +39,15 @@ function isPublicCourse(course) {
 }
 
 function getPublicationFields(data, existingPublishedAt) {
+  if (data.status === "archived") {
+    return { status: "archived", isPublised: false, publishedAt: existingPublishedAt || null };
+  }
+  if (data.status === "draft") {
+    return { status: "draft", isPublised: false, publishedAt: null };
+  }
+  if (data.status === "published") {
+    return { status: "published", isPublised: true, publishedAt: existingPublishedAt || new Date() };
+  }
   if (data.isPublised === true || data.status === "published") {
     return { status: "published", isPublised: true, publishedAt: existingPublishedAt || new Date() };
   }

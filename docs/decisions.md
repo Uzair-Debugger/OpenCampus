@@ -200,3 +200,60 @@ curriculum reads.
 
 - Migration and dual compatibility are required.
 - Module/lesson features become more scalable and testable.
+
+## ADR-009: Store Assessment History as Dedicated Records
+
+**Status:** Accepted
+
+**Context**
+
+The original Assignment and Quiz documents embedded mutable submission/attempt
+arrays. Resubmission history, queryable instructor inboxes, and unique attempt
+identity require independently addressable records.
+
+**Decision**
+
+Use `Submission` and `QuizAttempt` collections with unique compound indexes on
+the parent, student, and attempt number. Retain the embedded arrays until the
+idempotent backfill and reconciliation have been run.
+
+**Alternatives**
+
+- Continue overwriting one embedded submission per student.
+- Keep all history embedded indefinitely.
+- Replace MongoDB with a relational database.
+
+**Consequences**
+
+- Attempt history and queries are explicit and independently addressable.
+- Deployments must back up, run, and reconcile the assessment-history migration.
+- Legacy file URLs are preserved as legacy metadata and are not made private by
+  migration.
+
+## ADR-010: Keep Assignment Documents Private Through Existing Cloudinary
+
+**Status:** Accepted; provider verification pending
+
+**Context**
+
+Students and instructors need downloadable assignment files, but permanent
+public links would bypass enrollment and course-owner checks.
+
+**Decision**
+
+Upload allowed assignment documents as authenticated Cloudinary raw assets.
+Persist only provider metadata and issue short-lived private download URLs after
+the API verifies enrollment or course ownership.
+
+**Alternatives**
+
+- Store arbitrary client-provided URLs.
+- Save files on the Express application filesystem.
+- Add S3 or another storage provider during this phase.
+
+**Consequences**
+
+- Existing Cloudinary credentials and SDK are reused without a dependency.
+- Provider access-mode and URL-expiration behavior must be verified in a
+  sandbox account before production.
+- Legacy public `fileUrl` values remain a separate migration/security concern.
