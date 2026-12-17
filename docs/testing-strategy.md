@@ -124,9 +124,41 @@ Run:
 
 ## Current Test Status
 
-- Backend Node middleware tests: present.
+- Backend Node tests cover authentication/authorization middleware, assessment
+  service validation/scoring/result privacy, Mongoose schema/index validation,
+  and unauthenticated assessment endpoint rejection.
 - Frontend tests: absent.
-- API integration tests: absent.
+- MongoDB-backed API integration tests: absent; no isolated database runner or
+  fixture setup is currently installed.
 - E2E tests: absent.
 - Database fixture strategy: absent.
 - Payment/provider sandbox verification: runtime required.
+
+## Phase 2 Focused Coverage
+
+Automated coverage added:
+
+- Assignment field/deadline/attempt-policy validation.
+- Quiz question structure, supported types, point boundaries, and time limit.
+- Server-side score calculation, missing/invalid answer rejection, and quiz
+  result-release behavior.
+- Student quiz projection excludes `correctOption` and stored attempts.
+- Unique numbered `Submission` and `QuizAttempt` model indexes.
+- Required private assignment-file ownership/provider metadata.
+- Mocked Cloudinary calls verify authenticated raw upload, signed download URL
+  options/expiry, and authenticated raw deletion without provider credentials.
+- Unauthenticated requests to assignment create/submit, quiz create/start, and
+  submission grading endpoints receive `401`.
+
+Still required with a dedicated MongoDB test database and Cloudinary mock:
+
+- Owner/non-owner create/edit/grade, student enrollment and cross-student file
+  isolation, deadline/time-boundary races, duplicate attempts, attempt limits,
+  grade limits, and notification behavior.
+- Live provider authenticated raw upload, signed download URL expiry, provider
+  failure cleanup, and MIME/file content validation.
+- Idempotent backfill counts and grade reconciliation using representative
+  legacy records.
+- Browser verification of draft/publish/archive, course module editing,
+  instructor inbox/grading, student resubmission, timed quiz, and released
+  result states.

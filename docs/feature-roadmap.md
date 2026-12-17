@@ -189,7 +189,41 @@ Feature IDs are reused in `implementation-status.md`.
 - Submission/attempt history is retained.
 - Results obey release and visibility rules.
 
-**Status:** Not Started
+**Status:** Implemented in code; MongoDB/provider/browser workflows remain to be verified
+
+**Implementation evidence (Phase 2, 2026-12-17)**
+
+- `Course` authoring now edits ordered embedded modules/lessons, supports video
+  and text lessons, validates required publish content, and exposes draft,
+  publish, and archive actions. Legacy `curriculum` data is read as a fallback.
+- Course progress now flattens canonical modules into its existing lesson UI and
+  accepts explicit completion for text lessons.
+- Assignment policy and numbered submissions are stored in `Assignment` and
+  `Submission`; instructor grading is owner-scoped and score-bounded.
+- New assignment files use authenticated Cloudinary raw storage and short-lived
+  download URLs behind enrollment/owner authorization.
+- Quiz attempts are stored in `QuizAttempt`; the server starts/times attempts,
+  enforces limits/deadlines, calculates scores, and strips answer keys from
+  student projections. Instructor-held results have an owner-only release action.
+- Instructor and student assessment pages support authoring, submission,
+  resubmission, grading/feedback, quiz participation, result visibility, and
+  instructor attempt review.
+- `server/scripts/backfill-assessment-history.js` migrates embedded historical
+  assignment submissions and quiz attempts without deleting legacy arrays.
+- Automated Node tests cover validation/scoring/result privacy/schema indexes
+  and unauthenticated route rejection. Cloudinary SDK calls are mocked to check
+  authenticated raw delivery options. The live provider/database/browser matrix
+  remains pending.
+
+**Remaining verification**
+
+- Run the history migration against a verified MongoDB backup, then compare
+  migrated attempt counts and grades with legacy embedded arrays.
+- Verify authenticated Cloudinary raw uploads, signed download URL expiration,
+  and cleanup in a sandbox account.
+- Exercise student/instructor ownership, deadlines, resubmissions, attempt
+  replay, grading, and course publication with real test users and MongoDB.
+- Validate the responsive UI manually and run the complete workflow test matrix.
 
 ## Phase 3: Administration, Community, and Notifications
 

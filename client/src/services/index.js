@@ -142,12 +142,13 @@ export async function getCurrentCourseProgressService(courseId) {
   return data;
 }
 
-export async function markLectureAsViewedService(courseId, lectureId) {
+export async function markLectureAsViewedService(courseId, lectureId, progress = {}) {
   const { data } = await axiosInstance.post(
     `/student/course-progress/mark-lecture-viewed`,
     {
       courseId,
       lectureId,
+      ...progress,
     }
   );
 
@@ -187,5 +188,80 @@ export async function fetchNotificationsService() {
 
 export async function deleteCourseService(id) {
   const { data } = await axiosInstance.delete(`/instructor/course/${id}`);
+  return data;
+}
+
+export async function fetchCourseAssignmentsService(courseId) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/assignments`);
+  return data;
+}
+
+export async function createAssignmentService(courseId, payload) {
+  const { data } = await axiosInstance.post(`/api/courses/${courseId}/assignments`, payload);
+  return data;
+}
+
+export async function updateAssignmentService(assignmentId, payload) {
+  const { data } = await axiosInstance.put(`/api/assignments/${assignmentId}`, payload);
+  return data;
+}
+
+export async function uploadAssignmentFileService(assignmentId, formData) {
+  const { data } = await axiosInstance.post(`/api/assignments/${assignmentId}/files`, formData);
+  return data;
+}
+
+export async function fetchAssignmentFileUrlService(assignmentId, fileId) {
+  const { data } = await axiosInstance.get(`/api/assignments/${assignmentId}/files/${fileId}/url`);
+  return data;
+}
+
+export async function submitAssignmentService(assignmentId, payload) {
+  const { data } = await axiosInstance.post(`/api/assignments/${assignmentId}/submissions`, payload);
+  return data;
+}
+
+export async function gradeSubmissionService(submissionId, payload) {
+  const { data } = await axiosInstance.patch(`/api/submissions/${submissionId}/grade`, payload);
+  return data;
+}
+
+export async function fetchCourseQuizzesService(courseId) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/quizzes`);
+  return data;
+}
+
+export async function createQuizService(courseId, payload) {
+  const { data } = await axiosInstance.post(`/api/courses/${courseId}/quizzes`, payload);
+  return data;
+}
+
+export async function updateQuizService(quizId, payload) {
+  const { data } = await axiosInstance.put(`/api/quizzes/${quizId}`, payload);
+  return data;
+}
+
+export async function startQuizAttemptService(quizId) {
+  const { data } = await axiosInstance.post(`/api/quizzes/${quizId}/start`);
+  return data;
+}
+
+export async function submitQuizAttemptService(quizId, attemptId, answers) {
+  const { data } = await axiosInstance.post(`/api/quizzes/${quizId}/attempt`, { attemptId, answers });
+  return data;
+}
+
+export async function fetchQuizAttemptsService(quizId) {
+  const { data } = await axiosInstance.get(`/api/quizzes/${quizId}/attempts`);
+  return data;
+}
+
+export async function releaseQuizResultsService(quizId) {
+  const { data } = await axiosInstance.patch(`/api/quizzes/${quizId}/release-results`);
+  return data;
+}
+
+export async function fetchCourseAnalyticsService(courseId) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/analytics`);
   return data;
 }
