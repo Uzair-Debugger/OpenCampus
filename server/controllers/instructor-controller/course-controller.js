@@ -1,8 +1,14 @@
 const Course = require("../../models/Course");
+const { getPublicationFields } = require("../../services/course-visibility");
 
 const addNewCourse = async (req, res) => {
   try {
-    const courseData = { ...req.body, instructorId: req.user._id, instructorName: req.user.userName };
+    const courseData = {
+      ...req.body,
+      ...getPublicationFields(req.body),
+      instructorId: req.user._id,
+      instructorName: req.user.userName,
+    };
     const newlyCreatedCourse = new Course(courseData);
     const saveCourse = await newlyCreatedCourse.save();
 
@@ -78,7 +84,12 @@ const updateCourseByID = async (req, res) => {
     if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
       return res.status(403).json({ success: false, message: "Not authorized to update this course" });
     }
-    const updatedCourse = await Course.findByIdAndUpdate(id, updatedCourseData, { new: true, runValidators: true });
+    const updateData = {
+      ...updatedCourseData,
+      ...getPublicationFields(updatedCourseData, course.publishedAt),
+      instructorId: course.instructorId,
+    };
+    const updatedCourse = await Course.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
 
     if (!updatedCourse) {
       return res.status(404).json({
