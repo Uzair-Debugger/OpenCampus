@@ -1,0 +1,66 @@
+const express = require("express");
+const authenticate = require("../middleware/auth-middleware");
+const { authorize } = require("../middleware/auth-middleware");
+const User = require("../models/User");
+const Course = require("../models/Course");
+const Order = require("../models/Order");
+const router = express.Router();
+
+router.use(authenticate, authorize("admin"));
+
+router.get("/dashboard", async (req, res, next) => {
+  try {
+    const [users, courses, orders] = await Promise.all([
+      User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      Course.countDocuments(),
+      Order.find({ orderStatus: "confirmed" }).select("coursePricing")
+    ]);
+    const revenue = orders.reduce((sum, order) => sum + Number(order.coursePricing || 0), 0);
+    res.json({
+      success: true,
+      data: {
+        roleCounts: users,
+        courseCount: courses,
+        orderCount: orders.length,
+        revenue
+      }
+    });
+  } catch (error) { next(error); }
+});
+
+router.get("/users", async (req, res, next) => {
+  try {
+    const { page = 1, limit = 20, search = "" } = req.query;
+    const filter = search ? { $or: [
+      { userName: { $regex: search, $options: "i" } },
+      { userEmail: { $regex: search, $options: "i" } }
+    ] } : {};
+    const [items, total] = await Promise.all([
+      User.find(filter).select("-password").sort({ createdAt: -1 }).skip((page - 1) * limit).limit(Number(limit)),
+      User.countDocuments(filter)
+    ]);
+    res.json({ success: true, data: { items, page: Number(page), total, pages: Math.ceil(total / Number(limit)) } });
+  } catch (error) { next(error); }
+});
+
+router.patch("/users/:id", async (req, res, next) => {
+  try {
+    const allowed = {};
+    if (["student", "instructor", "admin"].includes(req.body.role)) allowed.role = req.body.role;
+    if (typeof req.body.isActive === "boolean") allowed.isActive = req.body.isActive;
+    if (!Object.keys(allowed).length) return res.status(400).json({ success: false, message: "No valid user fields supplied" });
+    const user = await User.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true }).select("-password");
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+    res.json({ success: true, data: user });
+  } catch (error) { next(error); }
+});
+
+router.patch("/courses/:id/publish", async (req, res, next) => {
+  try {
+    const course = await Course.findByIdAndUpdate(req.params.id, { isPublised: Boolean(req.body.published) }, { new: true });
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+    res.json({ success: true, data: course });
+  } catch (error) { next(error); }
+});
+
+module.exports = router;
