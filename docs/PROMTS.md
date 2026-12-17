@@ -126,6 +126,7 @@ Acceptance criteria:
 - npm test passes.
 - npm run build passes for the frontend.
 - Implementation status and relevant audit/API/security documents are updated.
+- After completing implemention of Phase 0, guide me to manually test the changes you made so i can verify it's working.
 
 Do not implement Phase 1 features in this phase.
 Do not introduce dependencies until a specific missing dependency is needed.
