@@ -1,0 +1,202 @@
+# Architecture Decision Records
+
+## Format
+
+Each ADR records context, decision, alternatives, and consequences.
+
+## ADR-001: Preserve the Existing MERN Stack
+
+**Status:** Accepted
+
+**Context**
+
+The repository is a React/Vite/Tailwind frontend with Express/Mongoose/MongoDB
+and installed Cloudinary/PayPal integrations.
+
+**Decision**
+
+Preserve this stack for the portfolio MVP and improve boundaries incrementally.
+
+**Alternatives**
+
+- Rewrite in Next.js.
+- Migrate to NestJS or a microservice architecture.
+- Replace MongoDB with PostgreSQL.
+
+**Consequences**
+
+- Lower migration risk and faster incremental delivery.
+- MongoDB relationship integrity requires explicit canonical models and indexes.
+- React Context can remain until server-state complexity justifies React Query.
+
+## ADR-002: Use Enrollment as Canonical Course Access
+
+**Status:** Accepted
+
+**Context**
+
+Enrollment appears in StudentCourses, Course.students, Order, and progress
+records.
+
+**Decision**
+
+Add an Enrollment entity as the access source of truth.
+
+**Alternatives**
+
+- Continue deriving access from StudentCourses.
+- Continue embedding students in Course.
+- Trust confirmed Order records for every access check.
+
+**Consequences**
+
+- Migration and reconciliation are required.
+- Free and paid enrollment can share access semantics.
+- Course and progress reporting become more consistent.
+
+## ADR-003: Keep Authorization in the Backend
+
+**Status:** Accepted
+
+**Context**
+
+Frontend route guards provide navigation but do not protect APIs.
+
+**Decision**
+
+Use authentication, role/permission, ownership, and enrollment middleware on
+every protected backend operation.
+
+**Alternatives**
+
+- Trust route guards alone.
+- Hardcode role branches in every controller.
+- Build frontend permissions into API calls.
+
+**Consequences**
+
+- More middleware but stronger security.
+- Resource-specific authorization remains explicit.
+
+## ADR-004: Keep Cloudinary Initially
+
+**Status:** Accepted
+
+**Context**
+
+Cloudinary is already integrated for image/video upload and delivery.
+
+**Decision**
+
+Keep Cloudinary, add signed uploads and entitlement, and avoid provider migration
+without a proven requirement.
+
+**Alternatives**
+
+- Local server storage.
+- AWS S3/CloudFront.
+- Azure Blob/Media Services.
+
+**Consequences**
+
+- Less operational setup for the MVP.
+- Private paid lesson delivery needs provider-specific signed URL work.
+- Assignment document storage may need a separate private provider abstraction.
+
+## ADR-005: Add Background Jobs Only for Long or Retryable Work
+
+**Status:** Accepted
+
+**Context**
+
+Email, certificates, AI indexing, and video processing are asynchronous but
+not required for the initial request path.
+
+**Decision**
+
+Start with no queue for synchronous MVP operations. Add a queue and Redis only
+when job retries, scheduling, or worker scaling are required.
+
+**Alternatives**
+
+- Add BullMQ immediately.
+- Run all jobs inside Express controllers.
+- Use serverless functions for each operation.
+
+**Consequences**
+
+- Lower initial complexity.
+- Email and certificate reliability require later worker infrastructure.
+
+## ADR-006: AI Must Use Server-Side Provider Adapters
+
+**Status:** Accepted
+
+**Context**
+
+The repository has no AI integration and must protect provider credentials.
+
+**Decision**
+
+Keep all provider calls, prompts, embeddings, and usage limits in the server.
+Generate AI drafts for human review.
+
+**Alternatives**
+
+- Call providers directly from React.
+- Hardcode provider SDK calls in controllers.
+- Fully automate quiz/grade publication.
+
+**Consequences**
+
+- Provider migration is isolated.
+- AI feature work can add usage and audit entities.
+- Core LMS remains functional during provider outages.
+
+## ADR-007: Start with Deterministic Search and Recommendations
+
+**Status:** Accepted
+
+**Context**
+
+Course and learning data volume is initially small.
+
+**Decision**
+
+Use MongoDB text/filter search and rule-based recommendations before ML or
+semantic vector search.
+
+**Alternatives**
+
+- Immediate vector database.
+- External recommendation SaaS.
+- LLM-generated recommendations for every request.
+
+**Consequences**
+
+- Lower cost and operational complexity.
+- Semantic search and learning embeddings can follow when justified.
+
+## ADR-008: Prefer Incremental Module/Lesson Migration
+
+**Status:** Accepted
+
+**Context**
+
+The current flat curriculum field is embedded in Course.
+
+**Decision**
+
+Add Module/Lesson APIs and migrate data while temporarily supporting legacy
+curriculum reads.
+
+**Alternatives**
+
+- Big-bang rewrite.
+- Continue using flat curriculum indefinitely.
+- Store all content in a provider metadata field.
+
+**Consequences**
+
+- Migration and dual compatibility are required.
+- Module/lesson features become more scalable and testable.

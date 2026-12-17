@@ -1,0 +1,84 @@
+# Implementation Status
+
+## Status Definitions
+
+- **Not Started**: No verified implementation.
+- **In Progress**: Work exists but incomplete.
+- **Implemented**: Functional source/workflow exists.
+- **Tested**: Automated test covers behavior.
+- **Verified Complete**: Implemented and runtime-verified.
+- **Blocked**: Dependency or external credential prevents completion.
+
+## Feature Matrix
+
+| ID | Feature | Priority | Status | Dependencies | Evidence/references |
+|---|---|---|---|---|---|
+| LMS-01 | Registration/login | P0 | Implemented | JWT secret, account validation | `server/controllers/auth-controller/index.js`, `client/src/pages/auth/index.jsx` |
+| LMS-01 | Password recovery | P0 | Not Started | Email provider, reset tokens | `missing.md` AUD-023 |
+| LMS-01 | Refresh/revoke sessions | P0 | Not Started | Refresh cookies/token store | `security-audit.md` |
+| LMS-02 | RBAC middleware | P0 | In Progress | Environment secret | `server/middleware/auth-middleware.js`, route files |
+| LMS-02 | Consistent route authorization | P0 | In Progress | LMS-02, LMS-05 | `missing.md` AUD-004 |
+| LMS-02 | Resource ownership checks | P0 | In Progress | ObjectId references | Course/progress/order controllers |
+| LMS-03 | Admin dashboard | P1 | Implemented | Admin role | `client/src/pages/admin/index.jsx`, `server/routes/admin-routes.js` |
+| LMS-03 | User status/role management | P1 | Implemented | Account status checks | Admin routes |
+| LMS-03 | Course moderation/audit | P1 | Not Started | Course status, AuditEvent | LMS-04 |
+| LMS-03 | Category/settings management | P2 | Not Started | Category model/settings | LMS-04 |
+| LMS-04 | Course create/edit/list/delete | P0 | Implemented | Ownership checks | Instructor course routes/controller/UI |
+| LMS-04 | Published catalog | P1 | In Progress | Publication status/filter | Student course routes |
+| LMS-04 | Course approval workflow | P1 | Not Started | Course status/AuditEvent | LMS-03 |
+| LMS-04 | Module/lesson structure | P1 | Not Started | Data migration | `database-design.md` |
+| LMS-04 | Category/tag entities | P1 | Not Started | Admin/category UI | `database-design.md` |
+| LMS-05 | Free enrollment | P0 | Not Started | Enrollment entity | LMS-05 |
+| LMS-05 | PayPal create/capture | P0 | In Progress | PayPal sandbox, capture verification | `server/controllers/student-controller/order-controller.js` |
+| LMS-05 | Canonical enrollment | P0 | Not Started | Migration/backfill | `database-design.md` |
+| LMS-05 | Duplicate purchase prevention | P0 | In Progress | Canonical enrollment | Order route/controller |
+| LMS-06 | Cloudinary upload/delete | P1 | Implemented | Credentials, ownership | `server/helpers/cloudinary.js`, media routes |
+| LMS-06 | Private/signed media | P0 | Not Started | Provider signed delivery, enrollment | LMS-05 |
+| LMS-06 | Captions/subtitles | P2 | Not Started | Lesson resource model | LMS-04 |
+| LMS-06 | Downloadable resources | P1 | Not Started | Resource storage, entitlement | LMS-04 |
+| LMS-07 | Basic progress/reset | P0 | Implemented | Enrollment | `server/models/CourseProgress.js`, progress controller |
+| LMS-07 | Enrollment-bound progress | P0 | In Progress | Canonical enrollment | LMS-05 |
+| LMS-07 | Resume playback | P1 | Not Started | LessonProgress | LMS-06 |
+| LMS-07 | Student dashboard | P1 | In Progress | Enrollment/progress analytics | Student pages |
+| LMS-08 | Assignment model | P1 | Implemented | Course ownership | `server/models/Assignment.js` |
+| LMS-08 | Assignment submission | P1 | In Progress | Enrollment/file storage | Learning routes |
+| LMS-08 | Grading/feedback UI | P1 | Not Started | Submission API/UI | LMS-08 |
+| LMS-08 | Resubmission history | P2 | Not Started | Submission attempts | LMS-08 |
+| LMS-09 | Quiz model | P1 | Implemented | Course ownership | `server/models/Quiz.js` |
+| LMS-09 | Quiz attempt/automatic score | P1 | In Progress | Enrollment/time/attempt rules | Learning routes |
+| LMS-09 | Quiz author/student UI | P1 | Not Started | Quiz API | LMS-09 |
+| LMS-09 | Time limits/attempt limits | P1 | Not Started | Server enforcement | LMS-09 |
+| LMS-10 | Review model | P2 | Implemented | Enrollment | `server/models/Review.js` |
+| LMS-10 | Review UI/moderation | P2 | Not Started | Enrollment/moderation | LMS-10 |
+| LMS-10 | Questions/discussions | P2 | Not Started | Thread model/moderation | LMS-11 |
+| LMS-11 | Notification model/API | P1 | Implemented | Auth | `server/models/Notification.js`, learning routes |
+| LMS-11 | Notification UI | P1 | Not Started | Frontend service | LMS-11 |
+| LMS-11 | Enrollment/deadline/email events | P1 | Not Started | Job/email provider | LMS-11 |
+| LMS-12 | Student analytics API | P1 | In Progress | Canonical enrollment/progress | Learning routes |
+| LMS-12 | Instructor analytics | P1 | In Progress | Confirmed orders/progress | Learning/admin routes |
+| LMS-12 | Platform analytics | P1 | In Progress | Canonical aggregates | Admin routes |
+| LMS-13 | Password hashing/bcrypt | P0 | Implemented | None | Auth controller |
+| LMS-13 | JWT secret configuration | P0 | In Progress | Deployment env | Auth middleware/controller |
+| LMS-13 | Password reset | P0 | Not Started | Email/reset tokens | LMS-13 |
+| LMS-13 | Rate limits/account lockout | P0 | Not Started | Redis optional | LMS-13 |
+| LMS-14 | Completion certificates | P2 | Not Started | Completion policy/storage | LMS-07 |
+| LMS-14 | Public verification | P2 | Not Started | Certificate ID | LMS-14 |
+| LMS-15 | AI lesson summaries | P2 | Not Started | Lesson text/provider adapter | `ai-integration.md` |
+| LMS-15 | RAG course assistant | P2 | Not Started | Chunks/embeddings/enrollment | `ai-integration.md` |
+| LMS-15 | AI quiz/flashcards | P2 | Not Started | Lesson content/provider | `ai-integration.md` |
+| LMS-15 | Semantic search/recommendations | P3 | Not Started | Search metadata/event data | `ai-integration.md` |
+| LMS-16 | Backend middleware tests | P0 | Tested | Node test runner | `server/test/auth-middleware.test.js` |
+| LMS-16 | Backend integration tests | P0 | Not Started | Mongo test database | `testing-strategy.md` |
+| LMS-16 | Frontend unit/component tests | P1 | Not Started | Test runner | `testing-strategy.md` |
+| LMS-16 | E2E critical workflows | P1 | Not Started | Sandbox/config/browser tool | `testing-strategy.md` |
+| LMS-17 | Live classrooms | P3 | Deferred | Product demand/provider | LMS-17 |
+
+## Highest-Priority Incomplete Work
+
+1. Harden environment and account security.
+2. Complete route authorization and ownership.
+3. Canonicalize enrollment and payment.
+4. Protect lesson media and progress.
+5. Complete course module/lesson structure.
+6. Finish assignments/quizzes and UIs.
+7. Add integration/E2E testing.
