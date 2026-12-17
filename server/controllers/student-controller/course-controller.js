@@ -2,6 +2,7 @@ const Course = require("../../models/Course");
 const StudentCourses = require("../../models/StudentCourses");
 const Enrollment = require("../../models/Enrollment");
 const mongoose = require("mongoose");
+const { buildPublishedCourseFilter, isPublicCourse } = require("../../services/course-visibility");
 
 const getAllStudentViewCourses = async (req, res) => {
   try {
@@ -16,24 +17,12 @@ const getAllStudentViewCourses = async (req, res) => {
     } = req.query;
     const pageNumber = Math.max(Number(page) || 1, 1);
     const limitNumber = Math.min(Math.max(Number(limit) || 12, 1), 50);
-    let filters = { $or: [{ status: "published" }, { status: { $exists: false }, isPublised: true }] };
-    if (String(search).trim()) {
-      const escaped = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      filters.$or = [
-        { title: { $regex: escaped, $options: "i" } },
-        { subtitle: { $regex: escaped, $options: "i" } },
-        { description: { $regex: escaped, $options: "i" } },
-      ];
-    }
-    if (category.length) {
-      filters.category = { $in: category.split(",") };
-    }
-    if (level.length) {
-      filters.level = { $in: level.split(",") };
-    }
-    if (primaryLanguage.length) {
-      filters.primaryLanguage = { $in: primaryLanguage.split(",") };
-    }
+    const filters = buildPublishedCourseFilter({
+      category,
+      level,
+      primaryLanguage,
+      search,
+    });
 
     let sortParam = {};
     switch (sortBy) {
@@ -82,8 +71,7 @@ const getStudentViewCourseDetails = async (req, res) => {
   try {
     const { id } = req.params;
     const course = await Course.findById(id);
-    const courseDetails = course && (course.isPublised ||
-      course.status === "published" ||
+    const courseDetails = course && (isPublicCourse(course) ||
       (req.user && req.user.role === "admin") ||
       (req.user && String(course.instructorId) === String(req.user._id)));
 

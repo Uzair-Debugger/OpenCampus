@@ -10,6 +10,7 @@ const { authorize } = require("../../middleware/auth-middleware");
 const Course = require("../../models/Course");
 const Enrollment = require("../../models/Enrollment");
 const optionalAuthenticate = require("../../middleware/optional-auth");
+const { isPublicCourse } = require("../../services/course-visibility");
 const { validateObjectIdParam } = require("../../middleware/validation");
 
 router.get("/get", getAllStudentViewCourses);
@@ -18,7 +19,7 @@ router.get("/purchase-info/:id", authenticate, validateObjectIdParam("id"), chec
 router.post("/enroll/:id", authenticate, authorize("student"), validateObjectIdParam("id"), async (req, res, next) => {
   try {
     const course = await Course.findById(req.params.id);
-    if (!course || (!course.isPublised && course.status !== "published")) {
+    if (!isPublicCourse(course)) {
       return res.status(404).json({ success: false, code: "NOT_FOUND", message: "Published course not found" });
     }
     if (Number(course.pricing || 0) > 0) {
