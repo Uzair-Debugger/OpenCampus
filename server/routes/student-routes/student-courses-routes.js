@@ -5,8 +5,9 @@ const {
 
 const router = express.Router();
 const authenticate = require("../../middleware/auth-middleware");
-router.use(authenticate);
+const { authorize } = require("../../middleware/auth-middleware");
+router.use(authenticate, authorize("student", "admin"));
 
-router.get("/get/:studentId", getCoursesByStudentId);
+router.get("/get", getCoursesByStudentId);
 
 module.exports = router;

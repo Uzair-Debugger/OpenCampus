@@ -7,6 +7,11 @@ role fields, and partial authorization middleware. It does not yet provide
 production-grade account recovery, session revocation, authorization on every
 route, media entitlement, provider verification, or secure logging.
 
+Phase 0 adds environment/startup validation, active-user checks, stable API
+errors, JWT user lookup, login throttling, protected route middleware, and
+ObjectId validation. Password recovery, refresh/revocation, and private media
+entitlement remain separate roadmap work.
+
 ## Authentication
 
 | Finding | Risk | Evidence | Severity | Required mitigation |

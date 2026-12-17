@@ -8,6 +8,7 @@ function CommonForm({
   formData,
   setFormData,
   isButtonDisabled = false,
+  isSubmitting = false,
 }) {
   return (
     <form onSubmit={handleSubmit}>
@@ -17,8 +18,8 @@ function CommonForm({
         formData={formData}
         setFormData={setFormData}
       />
-      <Button disabled={isButtonDisabled} type="submit" className="mt-5 w-full">
-        {buttonText || "Submit"}
+      <Button disabled={isButtonDisabled || isSubmitting} type="submit" className="mt-5 w-full">
+        {isSubmitting ? "Please wait..." : buttonText || "Submit"}
       </Button>
     </form>
   );

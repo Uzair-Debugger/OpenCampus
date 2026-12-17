@@ -6,7 +6,8 @@ const {
 
 const router = express.Router();
 const authenticate = require("../../middleware/auth-middleware");
-router.use(authenticate);
+const { authorize } = require("../../middleware/auth-middleware");
+router.use(authenticate, authorize("student", "admin"));
 
 router.post("/create", createOrder);
 router.post("/capture", capturePaymentAndFinalizeOrder);

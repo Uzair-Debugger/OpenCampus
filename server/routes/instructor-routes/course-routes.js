@@ -8,13 +8,14 @@ const {
 const router = express.Router();
 const authenticate = require("../../middleware/auth-middleware");
 const { authorize } = require("../../middleware/auth-middleware");
+const { validateObjectIdParam } = require("../../middleware/validation");
 
 router.use(authenticate, authorize("instructor", "admin"));
 router.post("/add", addNewCourse);
 router.get("/get", getAllCourses);
-router.get("/get/details/:id", getCourseDetailsByID);
-router.put("/update/:id", updateCourseByID);
-router.delete("/:id", async (req, res, next) => {
+router.get("/get/details/:id", validateObjectIdParam("id"), getCourseDetailsByID);
+router.put("/update/:id", validateObjectIdParam("id"), updateCourseByID);
+router.delete("/:id", validateObjectIdParam("id"), async (req, res, next) => {
   try {
     const Course = require("../../models/Course");
     const course = await Course.findById(req.params.id);

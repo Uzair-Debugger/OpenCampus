@@ -93,9 +93,9 @@ export async function fetchStudentViewCourseDetailsService(courseId) {
   return data;
 }
 
-export async function checkCoursePurchaseInfoService(courseId, studentId) {
+export async function checkCoursePurchaseInfoService(courseId) {
   const { data } = await axiosInstance.get(
-    `/student/course/purchase-info/${courseId}/${studentId}`
+    `/student/course/purchase-info/${courseId}`
   );
 
   return data;
@@ -121,27 +121,26 @@ export async function captureAndFinalizePaymentService(
   return data;
 }
 
-export async function fetchStudentBoughtCoursesService(studentId) {
+export async function fetchStudentBoughtCoursesService() {
   const { data } = await axiosInstance.get(
-    `/student/courses-bought/get/${studentId}`
+    `/student/courses-bought/get`
   );
 
   return data;
 }
 
-export async function getCurrentCourseProgressService(userId, courseId) {
+export async function getCurrentCourseProgressService(courseId) {
   const { data } = await axiosInstance.get(
-    `/student/course-progress/get/${userId}/${courseId}`
+    `/student/course-progress/get/${courseId}`
   );
 
   return data;
 }
 
-export async function markLectureAsViewedService(userId, courseId, lectureId) {
+export async function markLectureAsViewedService(courseId, lectureId) {
   const { data } = await axiosInstance.post(
     `/student/course-progress/mark-lecture-viewed`,
     {
-      userId,
       courseId,
       lectureId,
     }
@@ -150,11 +149,10 @@ export async function markLectureAsViewedService(userId, courseId, lectureId) {
   return data;
 }
 
-export async function resetCourseProgressService(userId, courseId) {
+export async function resetCourseProgressService(courseId) {
   const { data } = await axiosInstance.post(
     `/student/course-progress/reset-progress`,
     {
-      userId,
       courseId,
     }
   );

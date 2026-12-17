@@ -1,4 +1,6 @@
 require("dotenv").config();
+const { validateEnvironment } = require("./config/environment");
+const env = validateEnvironment();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -11,14 +13,15 @@ const studentCoursesRoutes = require("./routes/student-routes/student-courses-ro
 const studentCourseProgressRoutes = require("./routes/student-routes/course-progress-routes");
 const adminRoutes = require("./routes/admin-routes");
 const learningRoutes = require("./routes/learning-routes");
+const { notFound, errorHandler, requestLogger } = require("./middleware/http-middleware");
 
 const app = express();
-const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI;
+const PORT = env.port;
+const MONGO_URI = env.mongoUri;
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: env.clientUrl,
     methods: ["GET", "POST", "DELETE", "PUT", "PATCH"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
@@ -26,16 +29,11 @@ app.use(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(requestLogger);
 
 app.get("/health", (req, res) => {
   res.json({ success: true, status: "ok", timestamp: new Date().toISOString() });
 });
-
-//database connection
-mongoose
-  .connect(MONGO_URI)
-  .then(() => console.log("mongodb is connected"))
-  .catch((e) => console.log(e));
 
 //routes configuration
 app.use("/auth", authRoutes);
@@ -48,14 +46,25 @@ app.use("/student/course-progress", studentCourseProgressRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api", learningRoutes);
 
-app.use((err, req, res, next) => {
-  console.log(err.stack);
-  res.status(500).json({
-    success: false,
-    message: "Something went wrong",
-  });
-});
+app.use(notFound);
+app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Server is now running on port ${PORT}`);
-});
+if (require.main === module) {
+  mongoose
+    .connect(MONGO_URI)
+    .then(() => console.info(JSON.stringify({ level: "info", event: "mongodb_connected" })))
+    .catch((error) => {
+      console.error(JSON.stringify({ level: "error", event: "mongodb_connection_failed", message: error.message }));
+      process.exitCode = 1;
+    });
+  mongoose.connection.once("open", () => {
+    app.listen(PORT, () => {
+      console.info(JSON.stringify({ level: "info", event: "server_started", port: PORT }));
+    });
+  });
+  mongoose.connection.on("error", (error) => {
+    console.error(JSON.stringify({ level: "error", event: "mongodb_error", message: error.message }));
+  });
+}
+
+module.exports = app;
