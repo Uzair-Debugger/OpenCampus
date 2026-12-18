@@ -8,6 +8,7 @@
     "start": "node server.js",
     "backfill:enrollments": "node scripts/backfill-enrollments.js",
     "backfill:assessment-history": "node scripts/backfill-assessment-history.js",
+    "seed:admin": "node scripts/seed-admin.js",
     "dev": "nodemon server.js"
   },
   "keywords": [],
