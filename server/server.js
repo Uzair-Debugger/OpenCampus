@@ -15,6 +15,7 @@ const adminRoutes = require("./routes/admin-routes");
 const learningRoutes = require("./routes/learning-routes");
 const { notFound, errorHandler, requestLogger } = require("./middleware/http-middleware");
 const { startDeadlineNotifier } = require("./services/deadline-service");
+const { handleStripeWebhook } = require("./controllers/student-controller/stripe-webhook-controller");
 
 const app = express();
 const PORT = env.port;
@@ -29,6 +30,9 @@ app.use(
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+// Stripe webhook must use raw body for signature verification.
+app.post("/api/payments/stripe/webhook", express.raw({ type: "application/json" }), handleStripeWebhook);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
