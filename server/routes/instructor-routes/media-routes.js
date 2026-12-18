@@ -1,6 +1,7 @@
 const express = require("express");
 const multer = require("multer");
 const fs = require("fs");
+const path = require("path");
 const Course = require("../../models/Course");
 const {
   uploadMediaToCloudinary,
@@ -12,8 +13,11 @@ const authenticate = require("../../middleware/auth-middleware");
 const { authorize } = require("../../middleware/auth-middleware");
 router.use(authenticate, authorize("instructor", "admin"));
 
+const uploadDir = path.join(__dirname, "..", "..", "uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
+
 const upload = multer({
-  dest: "uploads/",
+  dest: uploadDir,
   limits: { fileSize: 500 * 1024 * 1024, files: 10 },
   fileFilter: (req, file, cb) => {
     if (!["video/", "image/"].some((type) => file.mimetype.startsWith(type))) {
