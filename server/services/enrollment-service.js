@@ -1,4 +1,4 @@
-const Enrollment = require("../models/Enrollment");
+﻿const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
 const StudentCourses = require("../models/StudentCourses");
 
@@ -11,7 +11,8 @@ async function isEnrolled(userId, courseId) {
 }
 
 async function createEnrollment({ userId, courseId, source = "free", orderId }) {
-  return Enrollment.findOneAndUpdate(
+  const existing = await Enrollment.findOne({ userId, courseId }).select("_id");
+  const enrollment = await Enrollment.findOneAndUpdate(
     { userId, courseId },
     {
       $setOnInsert: {
@@ -26,6 +27,28 @@ async function createEnrollment({ userId, courseId, source = "free", orderId }) 
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
+
+  if (!existing && enrollment) {
+    try {
+      const { createNotification } = require("./notification-service");
+      const course = await Course.findById(courseId).select("title");
+      await createNotification({
+        userId,
+        title: "Enrollment confirmed",
+        message: `You are enrolled in "${course?.title || "a course"}".`,
+        type: "success",
+        link: `/course-progress/${courseId}`,
+        sourceType: "enrollment",
+        sourceId: enrollment._id,
+        metadata: { courseId: String(courseId), source },
+        email: { subject: "Enrollment confirmed", text: `You are enrolled in "${course?.title || "a course"}".` },
+      });
+    } catch (error) {
+      console.error(JSON.stringify({ level: "error", event: "enrollment_notification_failed", message: error.message }));
+    }
+  }
+
+  return enrollment;
 }
 
 async function syncLegacyEnrollment({ userId, course, orderId, source }) {

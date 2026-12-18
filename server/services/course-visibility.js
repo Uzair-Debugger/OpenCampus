@@ -1,4 +1,4 @@
-function buildPublishedCourseFilter({ category, level, primaryLanguage, search } = {}) {
+﻿function buildPublishedCourseFilter({ category, level, primaryLanguage, search } = {}) {
   const filters = {
     $and: [
       {
@@ -39,19 +39,26 @@ function isPublicCourse(course) {
 }
 
 function getPublicationFields(data, existingPublishedAt) {
-  if (data.status === "archived") {
+  const status = data?.status;
+  if (status === "archived") {
     return { status: "archived", isPublised: false, publishedAt: existingPublishedAt || null };
   }
-  if (data.status === "draft") {
+  if (status === "draft") {
     return { status: "draft", isPublised: false, publishedAt: null };
   }
-  if (data.status === "published") {
+  if (status === "in_review") {
+    return { status: "in_review", isPublised: false, publishedAt: existingPublishedAt || null };
+  }
+  if (status === "changes_requested") {
+    return { status: "changes_requested", isPublised: false, publishedAt: existingPublishedAt || null };
+  }
+  if (status === "published") {
     return { status: "published", isPublised: true, publishedAt: existingPublishedAt || new Date() };
   }
-  if (data.isPublised === true || data.status === "published") {
+  if (data.isPublised === true || status === "published") {
     return { status: "published", isPublised: true, publishedAt: existingPublishedAt || new Date() };
   }
-  if (data.isPublised === false || data.status === "draft") {
+  if (data.isPublised === false || status === "draft") {
     return { status: "draft", isPublised: false, publishedAt: null };
   }
   return {};

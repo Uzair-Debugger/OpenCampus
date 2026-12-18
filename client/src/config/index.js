@@ -130,11 +130,22 @@ export const courseLandingPageFormControls = [
     placeholder: "Enter course description",
   },
   {
+    name: "isFree",
+    label: "Pricing Type",
+    componentType: "select",
+    type: "text",
+    placeholder: "",
+    options: [
+      { id: "paid", label: "Paid" },
+      { id: "free", label: "Free" },
+    ],
+  },
+  {
     name: "pricing",
-    label: "Pricing",
+    label: "Pricing (USD)",
     componentType: "input",
     type: "number",
-    placeholder: "Enter course pricing",
+    placeholder: "Enter course price (0 for free)",
   },
   {
     name: "objectives",
@@ -158,6 +169,7 @@ export const courseLandingInitialFormData = {
   primaryLanguage: "",
   subtitle: "",
   description: "",
+  isFree: "paid",
   pricing: "",
   objectives: "",
   welcomeMessage: "",
