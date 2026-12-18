@@ -1,5 +1,5 @@
 import {
-  courseCurriculumInitialFormData,
+  courseModulesInitialFormData,
   courseLandingInitialFormData,
 } from "@/config";
 import { createContext, useState } from "react";
@@ -10,8 +10,8 @@ export default function InstructorProvider({ children }) {
   const [courseLandingFormData, setCourseLandingFormData] = useState(
     courseLandingInitialFormData
   );
-  const [courseCurriculumFormData, setCourseCurriculumFormData] = useState(
-    courseCurriculumInitialFormData
+  const [courseModulesFormData, setCourseModulesFormData] = useState(
+    courseModulesInitialFormData
   );
   const [mediaUploadProgress, setMediaUploadProgress] = useState(false);
   const [mediaUploadProgressPercentage, setMediaUploadProgressPercentage] =
@@ -24,8 +24,8 @@ export default function InstructorProvider({ children }) {
       value={{
         courseLandingFormData,
         setCourseLandingFormData,
-        courseCurriculumFormData,
-        setCourseCurriculumFormData,
+        courseModulesFormData,
+        setCourseModulesFormData,
         mediaUploadProgress,
         setMediaUploadProgress,
         mediaUploadProgressPercentage,

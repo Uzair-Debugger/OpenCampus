@@ -1,22 +1,62 @@
 const express = require("express");
+const multer = require("multer");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const mongoose = require("mongoose");
 const authenticate = require("../middleware/auth-middleware");
 const { authorize } = require("../middleware/auth-middleware");
 const Course = require("../models/Course");
 const Assignment = require("../models/Assignment");
+const Submission = require("../models/Submission");
+const AssignmentFile = require("../models/AssignmentFile");
 const Quiz = require("../models/Quiz");
+const QuizAttempt = require("../models/QuizAttempt");
+const Enrollment = require("../models/Enrollment");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
 const CourseProgress = require("../models/CourseProgress");
 const StudentCourses = require("../models/StudentCourses");
 const { validateObjectIdParam } = require("../middleware/validation");
+const { errorResponse } = require("../middleware/http-middleware");
+const {
+  uploadPrivateAssignmentFile,
+  createPrivateAssignmentDownloadUrl,
+  deletePrivateAssignmentFile,
+} = require("../helpers/cloudinary");
+const {
+  validateAssignmentInput,
+  validateQuizInput,
+  scoreQuiz,
+  canReleaseResult,
+  sanitizeQuizForStudent,
+  isAllowedAssignmentFile,
+} = require("../services/assessment-service");
 const router = express.Router();
 
 router.use(authenticate);
 
-const ensureEnrolled = async (userId, courseId) => {
-  const record = await StudentCourses.findOne({ userId });
-  return record?.courses?.some((item) => String(item.courseId) === String(courseId));
-};
+const ensureEnrolled = async (userId, courseId) =>
+  Enrollment.exists({ userId, courseId, status: { $in: ["active", "completed"] } });
+const isCourseOwner = (user, course) =>
+  user.role === "admin" || String(course.instructorId) === String(user._id);
+const assignmentFileUpload = multer({
+  dest: path.join(os.tmpdir(), "lms-assignment-uploads"),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    if (!isAllowedAssignmentFile(file.originalname, file.mimetype)) {
+      const error = new Error("Unsupported assignment file type");
+      error.status = 400;
+      error.code = "INVALID_FILE_TYPE";
+      return callback(error);
+    }
+    callback(null, true);
+  },
+});
+const safeFileName = (name) =>
+  path.basename(String(name || "submission"))
+    .replace(/[^\w.-]+/g, "_")
+    .slice(0, 180) || "submission";
 
 router.post("/courses/:courseId/reviews", validateObjectIdParam("courseId"), authorize("student"), async (req, res, next) => {
   try {
@@ -52,18 +92,30 @@ router.get("/courses/:courseId/assignments", validateObjectIdParam("courseId"), 
   try {
     const course = await Course.findById(req.params.courseId).select("instructorId");
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
-    const isOwner = String(course.instructorId) === String(req.user._id);
+    const isOwner = isCourseOwner(req.user, course);
     if (!isOwner && !(await ensureEnrolled(req.user._id, req.params.courseId))) {
       return res.status(403).json({ success: false, message: "Course access required" });
     }
-    const assignments = await Assignment.find({ courseId: req.params.courseId }).sort({ dueAt: 1 }).lean();
-    const safeAssignments = isOwner || req.user.role === "admin"
-      ? assignments
-      : assignments.map((assignment) => ({
-          ...assignment,
-          submissions: assignment.submissions?.filter((submission) => String(submission.studentId) === String(req.user._id)) || []
-        }));
-    res.json({ success: true, data: safeAssignments });
+    const assignments = await Assignment.find({ courseId: req.params.courseId }).sort({ dueAt: 1, _id: 1 }).lean();
+    const data = await Promise.all(assignments.map(async (assignment) => {
+      const [resources, submissions] = await Promise.all([
+        AssignmentFile.find({ assignmentId: assignment._id, role: "instructor_resource" })
+          .select("_id originalName mimeType bytes").lean(),
+        Submission.find({ assignmentId: assignment._id, studentId: req.user._id })
+          .sort({ attemptNumber: -1 }).select("-__v").lean(),
+      ]);
+      const visibleSubmissions = isOwner
+        ? await Submission.find({ assignmentId: assignment._id }).sort({ submittedAt: -1 })
+          .populate("studentId", "userName userEmail").select("-__v").lean()
+        : submissions;
+      return {
+        ...assignment,
+        resources,
+        mySubmissions: isOwner ? undefined : submissions,
+        submissions: isOwner ? visibleSubmissions : undefined,
+      };
+    }));
+    res.json({ success: true, data });
   } catch (error) { next(error); }
 });
 
@@ -71,18 +123,135 @@ router.post("/courses/:courseId/assignments", validateObjectIdParam("courseId"),
   try {
     const course = await Course.findById(req.params.courseId).select("instructorId");
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
-    if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
+    if (!isCourseOwner(req.user, course)) {
       return res.status(403).json({ success: false, message: "Not authorized to manage this course" });
     }
+    const details = validateAssignmentInput(req.body);
+    if (details.length) return errorResponse(res, 400, "VALIDATION_ERROR", "Assignment details are invalid", details);
     const assignment = await Assignment.create({
       courseId: req.params.courseId,
-      instructorId: req.user._id,
+      instructorId: course.instructorId,
       title: req.body.title,
       instructions: req.body.instructions || "",
-      dueAt: req.body.dueAt,
-      maxScore: req.body.maxScore || 100
+      dueAt: req.body.dueAt || undefined,
+      maxScore: req.body.maxScore === undefined ? 100 : Number(req.body.maxScore),
+      allowLate: req.body.allowLate === true,
+      allowResubmissions: req.body.allowResubmissions === true,
+      maxAttempts: req.body.allowResubmissions === true ? Number(req.body.maxAttempts || 2) : 1,
     });
     res.status(201).json({ success: true, data: assignment });
+  } catch (error) { next(error); }
+});
+
+router.put("/assignments/:id", validateObjectIdParam("id"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+    if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
+    const course = await Course.findById(assignment.courseId).select("instructorId");
+    if (!course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, code: "FORBIDDEN", message: "Not authorized to edit this assignment" });
+    const details = validateAssignmentInput({ ...assignment.toObject(), ...req.body });
+    if (details.length) return errorResponse(res, 400, "VALIDATION_ERROR", "Assignment details are invalid", details);
+    if (req.body.title !== undefined) assignment.title = req.body.title.trim();
+    if (req.body.instructions !== undefined) assignment.instructions = req.body.instructions;
+    if (req.body.dueAt !== undefined) assignment.dueAt = req.body.dueAt || undefined;
+    if (req.body.maxScore !== undefined) assignment.maxScore = Number(req.body.maxScore);
+    if (req.body.allowLate !== undefined) assignment.allowLate = req.body.allowLate === true;
+    if (req.body.allowResubmissions !== undefined) assignment.allowResubmissions = req.body.allowResubmissions === true;
+    if (req.body.maxAttempts !== undefined) assignment.maxAttempts = assignment.allowResubmissions ? Number(req.body.maxAttempts) : 1;
+    if (req.body.maxScore !== undefined && await Submission.exists({
+      assignmentId: assignment._id,
+      score: { $gt: Number(req.body.maxScore) },
+    })) {
+      return res.status(409).json({ success: false, code: "SCORE_BELOW_EXISTING_GRADE", message: "Maximum score cannot be reduced below an existing grade" });
+    }
+    await assignment.save();
+    res.json({ success: true, data: assignment });
+  } catch (error) { next(error); }
+});
+
+router.get("/assignments/:id/submissions", validateObjectIdParam("id"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const assignment = await Assignment.findById(req.params.id);
+    if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
+    const course = await Course.findById(assignment.courseId).select("instructorId");
+    if (!course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to view submissions" });
+    const submissions = await Submission.find({ assignmentId: assignment._id })
+      .sort({ submittedAt: -1 }).populate("studentId", "userName userEmail").lean();
+    res.json({ success: true, data: submissions });
+  } catch (error) { next(error); }
+});
+
+router.post("/assignments/:id/files", validateObjectIdParam("id"), assignmentFileUpload.single("file"), async (req, res, next) => {
+  let uploadedPublicId;
+  try {
+    if (!req.file) return errorResponse(res, 400, "VALIDATION_ERROR", "A file is required");
+    const assignment = await Assignment.findById(req.params.id);
+    if (!assignment) return res.status(404).json({ success: false, code: "NOT_FOUND", message: "Assignment not found" });
+    const course = await Course.findById(assignment.courseId).select("instructorId");
+    const owner = course && isCourseOwner(req.user, course);
+    const student = req.user.role === "student" && await ensureEnrolled(req.user._id, assignment.courseId);
+    if (!owner && !student) return res.status(403).json({ success: false, code: "FORBIDDEN", message: "Course access required" });
+    if (student && assignment.dueAt && new Date() > assignment.dueAt && !assignment.allowLate) {
+      return res.status(409).json({ success: false, code: "DEADLINE_PASSED", message: "Late submissions are not accepted" });
+    }
+    if (student) {
+      const attempts = await Submission.countDocuments({ assignmentId: assignment._id, studentId: req.user._id });
+      if (attempts >= (assignment.allowResubmissions ? assignment.maxAttempts : 1)) {
+        return res.status(409).json({ success: false, code: "ATTEMPT_LIMIT_REACHED", message: "No submission attempts remain" });
+      }
+    }
+    const role = owner ? "instructor_resource" : "student_submission";
+    const extension = path.extname(safeFileName(req.file.originalname)).slice(1).toLowerCase();
+    if (!extension) return errorResponse(res, 400, "INVALID_FILE_TYPE", "File extension is required");
+    const publicId = `lms/assignments/${assignment._id}/${req.user._id}/${new mongoose.Types.ObjectId()}`;
+    const providerFile = await uploadPrivateAssignmentFile(req.file.path, publicId);
+    uploadedPublicId = providerFile.public_id;
+    const file = await AssignmentFile.create({
+      assignmentId: assignment._id,
+      courseId: assignment.courseId,
+      uploaderId: req.user._id,
+      role,
+      publicId: providerFile.public_id,
+      format: providerFile.format || extension,
+      originalName: safeFileName(req.file.originalname),
+      mimeType: req.file.mimetype,
+      bytes: providerFile.bytes || req.file.size,
+    });
+    const safeFile = file.toObject();
+    delete safeFile.publicId;
+    res.status(201).json({ success: true, data: safeFile });
+  } catch (error) {
+    if (uploadedPublicId) {
+      try {
+        await deletePrivateAssignmentFile(uploadedPublicId);
+      } catch (cleanupError) {
+        console.error("Could not remove orphaned assignment file", cleanupError.message);
+      }
+    }
+    next(error);
+  } finally {
+    if (req.file?.path) fs.promises.unlink(req.file.path).catch((error) => {
+      if (error.code !== "ENOENT") console.error("Could not remove temporary assignment upload", error.message);
+    });
+  }
+});
+
+router.get("/assignments/:id/files/:fileId/url", validateObjectIdParam("id"), validateObjectIdParam("fileId"), async (req, res, next) => {
+  try {
+    const [assignment, file] = await Promise.all([
+      Assignment.findById(req.params.id),
+      AssignmentFile.findOne({ _id: req.params.fileId, assignmentId: req.params.id }),
+    ]);
+    if (!assignment || !file) return res.status(404).json({ success: false, message: "Assignment file not found" });
+    const course = await Course.findById(assignment.courseId).select("instructorId");
+    const owner = course && isCourseOwner(req.user, course);
+    const enrolled = await ensureEnrolled(req.user._id, assignment.courseId);
+    const hasSubmissionAccess = file.role !== "student_submission" ||
+      String(file.uploaderId) === String(req.user._id) ||
+      (owner && await Submission.exists({ assignmentId: assignment._id, fileId: file._id }));
+    if ((!owner && !enrolled) || !hasSubmissionAccess) return res.status(403).json({ success: false, message: "Not authorized to access this file" });
+    const expiresAt = Math.floor(Date.now() / 1000) + 300;
+    res.json({ success: true, data: { url: createPrivateAssignmentDownloadUrl(file.publicId, file.format, expiresAt), expiresAt } });
   } catch (error) { next(error); }
 });
 
@@ -90,54 +259,93 @@ router.post("/assignments/:id/submissions", validateObjectIdParam("id"), authori
   try {
     const assignment = await Assignment.findById(req.params.id);
     if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
-    if (!(await ensureEnrolled(req.user._id, assignment.courseId))) {
-      return res.status(403).json({ success: false, message: "Enroll before submitting" });
+    if (!(await ensureEnrolled(req.user._id, assignment.courseId))) return res.status(403).json({ success: false, message: "Enroll before submitting" });
+    const content = typeof req.body.content === "string" ? req.body.content.trim() : "";
+    if (content.length > 50000) return errorResponse(res, 400, "VALIDATION_ERROR", "Submission text exceeds 50,000 characters");
+    let fileId;
+    if (req.body.fileId) {
+      if (!mongoose.isValidObjectId(req.body.fileId)) return errorResponse(res, 400, "INVALID_ID", "Invalid fileId");
+      const file = await AssignmentFile.findOne({
+        _id: req.body.fileId, assignmentId: assignment._id, uploaderId: req.user._id, role: "student_submission",
+      });
+      if (!file) return res.status(403).json({ success: false, message: "Submission file is not owned by this student" });
+      fileId = file._id;
     }
-    const existing = assignment.submissions.find((item) => String(item.studentId) === String(req.user._id));
-    if (existing) {
-      existing.content = req.body.content || "";
-      existing.fileUrl = req.body.fileUrl || "";
-      existing.submittedAt = new Date();
-    } else {
-      assignment.submissions.push({ studentId: req.user._id, content: req.body.content || "", fileUrl: req.body.fileUrl || "" });
+    if (!content && !fileId) return errorResponse(res, 400, "VALIDATION_ERROR", "Provide text or upload a file");
+    if (assignment.dueAt && new Date() > assignment.dueAt && !assignment.allowLate) {
+      return res.status(409).json({ success: false, code: "DEADLINE_PASSED", message: "Late submissions are not accepted" });
     }
-    await assignment.save();
-    res.status(200).json({ success: true, data: assignment });
-  } catch (error) { next(error); }
+    const attemptCount = await Submission.countDocuments({ assignmentId: assignment._id, studentId: req.user._id });
+    const maxAttempts = assignment.allowResubmissions ? assignment.maxAttempts : 1;
+    if (attemptCount >= maxAttempts) return res.status(409).json({ success: false, code: "ATTEMPT_LIMIT_REACHED", message: "No submission attempts remain" });
+    const submission = await Submission.create({
+      assignmentId: assignment._id,
+      courseId: assignment.courseId,
+      studentId: req.user._id,
+      attemptNumber: attemptCount + 1,
+      content,
+      fileId,
+      isLate: Boolean(assignment.dueAt && new Date() > assignment.dueAt),
+    });
+    res.status(201).json({ success: true, data: submission });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ success: false, code: "ATTEMPT_CONFLICT", message: "Submission attempt already exists; reload and try again" });
+    next(error);
+  }
 });
 
-router.patch("/assignments/:id/submissions/:studentId/grade", validateObjectIdParam("id"), validateObjectIdParam("studentId"), authorize("instructor", "admin"), async (req, res, next) => {
+router.patch("/submissions/:submissionId/grade", validateObjectIdParam("submissionId"), authorize("instructor", "admin"), async (req, res, next) => {
   try {
-    const assignment = await Assignment.findById(req.params.id);
-    if (!assignment) return res.status(404).json({ success: false, message: "Assignment not found" });
-    const course = await Course.findById(assignment.courseId).select("instructorId");
-    if (req.user.role !== "admin" && String(course?.instructorId) !== String(req.user._id)) {
-      return res.status(403).json({ success: false, message: "Not authorized to grade this course" });
-    }
-    const submission = assignment.submissions.find((item) => String(item.studentId) === req.params.studentId);
+    const submission = await Submission.findById(req.params.submissionId);
     if (!submission) return res.status(404).json({ success: false, message: "Submission not found" });
-    if (req.body.score < 0 || req.body.score > assignment.maxScore) {
-      return res.status(400).json({ success: false, message: `Score must be between 0 and ${assignment.maxScore}` });
+    const [assignment, course] = await Promise.all([
+      Assignment.findById(submission.assignmentId),
+      Course.findById(submission.courseId).select("instructorId"),
+    ]);
+    if (!assignment || !course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to grade this course" });
+    const score = Number(req.body.score);
+    if (!Number.isFinite(score) || score < 0 || score > assignment.maxScore) {
+      return errorResponse(res, 400, "VALIDATION_ERROR", `Score must be between 0 and ${assignment.maxScore}`, [{ field: "score", message: "Score is outside the allowed range" }]);
     }
-    submission.score = req.body.score;
-    submission.feedback = req.body.feedback || "";
+    if (req.body.feedback !== undefined && (typeof req.body.feedback !== "string" || req.body.feedback.length > 10000)) {
+      return errorResponse(res, 400, "VALIDATION_ERROR", "Feedback must be 10,000 characters or fewer");
+    }
+    submission.score = score;
+    submission.feedback = (req.body.feedback || "").trim();
     submission.gradedAt = new Date();
-    await assignment.save();
-    await Notification.create({ userId: req.params.studentId, title: "Assignment graded", message: `${assignment.title}: ${submission.score}/${assignment.maxScore}`, type: "success", link: `/student-courses` });
+    submission.status = "graded";
+    await submission.save();
+    await Notification.create({
+      userId: submission.studentId,
+      title: "Assignment graded",
+      message: `${assignment.title}: ${submission.score}/${assignment.maxScore}`,
+      type: "success",
+      link: `/course/${assignment.courseId}/assessments`,
+    });
     res.json({ success: true, data: submission });
   } catch (error) { next(error); }
 });
 
 router.get("/courses/:courseId/quizzes", validateObjectIdParam("courseId"), async (req, res, next) => {
   try {
-    const quizzes = await Quiz.find({ courseId: req.params.courseId }).select("-attempts").lean();
-    const safeQuizzes = req.user.role === "student"
-      ? quizzes.map((quiz) => ({
-          ...quiz,
-          questions: quiz.questions.map(({ correctOption, ...question }) => question)
-        }))
-      : quizzes;
-    res.json({ success: true, data: safeQuizzes });
+    const course = await Course.findById(req.params.courseId).select("instructorId");
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+    const owner = isCourseOwner(req.user, course);
+    if (!owner && !(await ensureEnrolled(req.user._id, course._id))) return res.status(403).json({ success: false, message: "Course access required" });
+    const quizzes = await Quiz.find({ courseId: course._id }).sort({ createdAt: -1 }).lean();
+    const data = await Promise.all(quizzes.map(async (quiz) => {
+      if (owner) return quiz;
+      const attempts = await QuizAttempt.find({ quizId: quiz._id, studentId: req.user._id })
+        .sort({ attemptNumber: -1 }).select("attemptNumber score maxScore startedAt submittedAt status").lean();
+      const safeQuiz = sanitizeQuizForStudent(quiz);
+      return {
+        ...safeQuiz,
+        myAttempts: attempts.map(({ attemptNumber, score, maxScore, startedAt, submittedAt, status }) => ({
+          attemptNumber, score: canReleaseResult(quiz) ? score : undefined, maxScore: canReleaseResult(quiz) ? maxScore : undefined, startedAt, submittedAt, status,
+        })),
+      };
+    }));
+    res.json({ success: true, data });
   } catch (error) { next(error); }
 });
 
@@ -145,32 +353,136 @@ router.post("/courses/:courseId/quizzes", validateObjectIdParam("courseId"), aut
   try {
     const course = await Course.findById(req.params.courseId).select("instructorId");
     if (!course) return res.status(404).json({ success: false, message: "Course not found" });
-    if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
+    if (!isCourseOwner(req.user, course)) {
       return res.status(403).json({ success: false, message: "Not authorized to manage this course" });
     }
-    if (!req.body.title || !Array.isArray(req.body.questions) || !req.body.questions.length) {
-      return res.status(400).json({ success: false, message: "Title and at least one question are required" });
-    }
-    const quiz = await Quiz.create({ courseId: req.params.courseId, instructorId: req.user._id, title: req.body.title, timeLimitMinutes: req.body.timeLimitMinutes || 30, questions: req.body.questions });
+    const details = validateQuizInput(req.body);
+    if (details.length) return errorResponse(res, 400, "VALIDATION_ERROR", "Quiz details are invalid", details);
+    const quiz = await Quiz.create({
+      courseId: req.params.courseId,
+      instructorId: course.instructorId,
+      title: req.body.title.trim(),
+      instructions: req.body.instructions || "",
+      timeLimitMinutes: Number(req.body.timeLimitMinutes || 30),
+      maxAttempts: Number(req.body.maxAttempts || 1),
+      passPercent: Number(req.body.passPercent || 0),
+      resultRelease: req.body.resultRelease || "immediate",
+      dueAt: req.body.dueAt || undefined,
+      questions: req.body.questions,
+    });
     res.status(201).json({ success: true, data: quiz });
   } catch (error) { next(error); }
+});
+
+router.put("/quizzes/:id", validateObjectIdParam("id"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+    if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
+    const course = await Course.findById(quiz.courseId).select("instructorId");
+    if (!course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to edit this quiz" });
+    if (await QuizAttempt.exists({ quizId: quiz._id })) return res.status(409).json({ success: false, code: "QUIZ_HAS_ATTEMPTS", message: "A quiz with attempts cannot be edited" });
+    const details = validateQuizInput({ ...quiz.toObject(), ...req.body });
+    if (details.length) return errorResponse(res, 400, "VALIDATION_ERROR", "Quiz details are invalid", details);
+    for (const field of ["title", "instructions", "timeLimitMinutes", "maxAttempts", "passPercent", "resultRelease", "questions", "dueAt"]) {
+      if (req.body[field] !== undefined) quiz[field] = req.body[field];
+    }
+    await quiz.save();
+    res.json({ success: true, data: quiz });
+  } catch (error) { next(error); }
+});
+
+router.get("/quizzes/:id/attempts", validateObjectIdParam("id"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+    if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
+    const course = await Course.findById(quiz.courseId).select("instructorId");
+    if (!course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to review attempts" });
+    const attempts = await QuizAttempt.find({ quizId: quiz._id })
+      .sort({ submittedAt: -1 }).populate("studentId", "userName userEmail").lean();
+    res.json({ success: true, data: attempts });
+  } catch (error) { next(error); }
+});
+
+router.patch("/quizzes/:id/release-results", validateObjectIdParam("id"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+    if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
+    const course = await Course.findById(quiz.courseId).select("instructorId");
+    if (!course || !isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to release quiz results" });
+    if (quiz.resultRelease !== "instructor") return res.status(409).json({ success: false, code: "RESULT_RELEASE_POLICY_MISMATCH", message: "This quiz does not use instructor-controlled result release" });
+    quiz.resultsReleasedAt = new Date();
+    await quiz.save();
+    res.json({ success: true, data: { resultsReleasedAt: quiz.resultsReleasedAt } });
+  } catch (error) { next(error); }
+});
+
+router.post("/quizzes/:id/start", validateObjectIdParam("id"), authorize("student"), async (req, res, next) => {
+  try {
+    const quiz = await Quiz.findById(req.params.id);
+    if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
+    if (!(await ensureEnrolled(req.user._id, quiz.courseId))) return res.status(403).json({ success: false, message: "Enroll before taking this quiz" });
+    const now = new Date();
+    if (quiz.dueAt && now > quiz.dueAt) return res.status(409).json({ success: false, code: "QUIZ_CLOSED", message: "This quiz is closed" });
+    const active = await QuizAttempt.findOne({ quizId: quiz._id, studentId: req.user._id, status: "in_progress" }).sort({ attemptNumber: -1 });
+    if (active && active.expiresAt > now) return res.json({ success: true, data: { attemptId: active._id, attemptNumber: active.attemptNumber, startedAt: active.startedAt, expiresAt: active.expiresAt } });
+    if (active) {
+      active.status = "expired";
+      await active.save();
+    }
+    const attemptCount = await QuizAttempt.countDocuments({ quizId: quiz._id, studentId: req.user._id });
+    if (attemptCount >= quiz.maxAttempts) return res.status(409).json({ success: false, code: "ATTEMPT_LIMIT_REACHED", message: "No quiz attempts remain" });
+    const startedAt = now;
+    const timeLimitExpiry = new Date(now.getTime() + quiz.timeLimitMinutes * 60 * 1000);
+    const expiresAt = quiz.dueAt && quiz.dueAt < timeLimitExpiry ? quiz.dueAt : timeLimitExpiry;
+    const attempt = await QuizAttempt.create({
+      quizId: quiz._id,
+      courseId: quiz.courseId,
+      studentId: req.user._id,
+      attemptNumber: attemptCount + 1,
+      startedAt,
+      expiresAt,
+    });
+    res.status(201).json({ success: true, data: { attemptId: attempt._id, attemptNumber: attempt.attemptNumber, startedAt, expiresAt } });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ success: false, code: "ATTEMPT_CONFLICT", message: "Attempt creation conflicted; reload and try again" });
+    next(error);
+  }
 });
 
 router.post("/quizzes/:id/attempt", validateObjectIdParam("id"), authorize("student"), async (req, res, next) => {
   try {
     const quiz = await Quiz.findById(req.params.id);
     if (!quiz) return res.status(404).json({ success: false, message: "Quiz not found" });
-    if (!Array.isArray(req.body.answers) || req.body.answers.length !== quiz.questions.length) {
-      return res.status(400).json({ success: false, message: "Every question must be answered" });
+    if (!(await ensureEnrolled(req.user._id, quiz.courseId))) return res.status(403).json({ success: false, message: "Enroll before taking this quiz" });
+    if (!mongoose.isValidObjectId(req.body.attemptId)) return errorResponse(res, 400, "INVALID_ID", "Valid attemptId is required");
+    const attempt = await QuizAttempt.findOne({ _id: req.body.attemptId, quizId: quiz._id, studentId: req.user._id });
+    if (!attempt) return res.status(404).json({ success: false, message: "Quiz attempt not found" });
+    if (attempt.status !== "in_progress") return res.status(409).json({ success: false, code: "ATTEMPT_CLOSED", message: "This attempt is already closed" });
+    if (new Date() > attempt.expiresAt) {
+      attempt.status = "expired";
+      await attempt.save();
+      return res.status(409).json({ success: false, code: "TIME_LIMIT_EXCEEDED", message: "The quiz time limit has expired" });
     }
-    let score = 0, maxScore = 0;
-    quiz.questions.forEach((question, index) => {
-      maxScore += question.points;
-      if (Number(req.body.answers[index]) === question.correctOption) score += question.points;
+    const result = scoreQuiz(quiz.questions, req.body.answers);
+    attempt.answers = req.body.answers;
+    attempt.score = result.score;
+    attempt.maxScore = result.maxScore;
+    attempt.submittedAt = new Date();
+    attempt.status = "submitted";
+    await attempt.save();
+    const release = canReleaseResult(quiz);
+    res.status(201).json({
+      success: true,
+      data: {
+        attemptId: attempt._id,
+        attemptNumber: attempt.attemptNumber,
+        submittedAt: attempt.submittedAt,
+        score: release ? result.score : undefined,
+        maxScore: release ? result.maxScore : undefined,
+        passed: release && quiz.passPercent > 0 ? (result.score / result.maxScore) * 100 >= quiz.passPercent : undefined,
+        resultReleased: release,
+      },
     });
-    quiz.attempts.push({ studentId: req.user._id, answers: req.body.answers, score, maxScore });
-    await quiz.save();
-    res.status(201).json({ success: true, data: { score, maxScore } });
   } catch (error) { next(error); }
 });
 
@@ -211,6 +523,35 @@ router.get("/analytics/instructor", authorize("instructor", "admin"), async (req
       studentCount: courses.reduce((sum, course) => sum + course.students.length, 0),
       revenue: courses.reduce((sum, course) => sum + course.students.length * course.pricing, 0)
     } });
+  } catch (error) { next(error); }
+});
+
+router.get("/courses/:courseId/analytics", validateObjectIdParam("courseId"), authorize("instructor", "admin"), async (req, res, next) => {
+  try {
+    const course = await Course.findById(req.params.courseId).select("title instructorId");
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+    if (!isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to view course analytics" });
+    const [enrollments, submissions, attempts] = await Promise.all([
+      Enrollment.find({ courseId: course._id, status: { $in: ["active", "completed"] } })
+        .sort({ createdAt: -1 }).populate("userId", "userName userEmail").lean(),
+      Submission.countDocuments({ courseId: course._id }),
+      QuizAttempt.countDocuments({ courseId: course._id }),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        course: { _id: course._id, title: course.title },
+        enrollmentCount: enrollments.length,
+        submissionCount: submissions,
+        quizAttemptCount: attempts,
+        students: enrollments.map(({ userId, status, source, createdAt }) => ({
+          student: userId,
+          status,
+          source,
+          enrolledAt: createdAt,
+        })),
+      },
+    });
   } catch (error) { next(error); }
 });
 

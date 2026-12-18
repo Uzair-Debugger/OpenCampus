@@ -1,8 +1,7 @@
 const Course = require("../../models/Course");
-const StudentCourses = require("../../models/StudentCourses");
 const Enrollment = require("../../models/Enrollment");
-const mongoose = require("mongoose");
 const { buildPublishedCourseFilter, isPublicCourse } = require("../../services/course-visibility");
+const { presentCourseForStudent } = require("../../services/course-content");
 
 const getAllStudentViewCourses = async (req, res) => {
   try {
@@ -55,7 +54,7 @@ const getAllStudentViewCourses = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: coursesList,
+      data: coursesList.map((course) => presentCourseForStudent(course, false)),
       meta: { page: pageNumber, limit: limitNumber, total, pages: Math.ceil(total / limitNumber) },
     });
   } catch (e) {
@@ -71,11 +70,18 @@ const getStudentViewCourseDetails = async (req, res) => {
   try {
     const { id } = req.params;
     const course = await Course.findById(id);
-    const courseDetails = course && (isPublicCourse(course) ||
-      (req.user && req.user.role === "admin") ||
-      (req.user && String(course.instructorId) === String(req.user._id)));
+    const ownerOrAdmin = Boolean(course && req.user && (
+      req.user.role === "admin" ||
+      String(course.instructorId) === String(req.user._id)
+    ));
+    const enrolled = Boolean(course && req.user && await Enrollment.exists({
+      userId: req.user._id,
+      courseId: course._id,
+      status: { $in: ["active", "completed"] },
+    }));
+    const canViewCourse = Boolean(course && (isPublicCourse(course) || ownerOrAdmin));
 
-    if (!courseDetails) {
+    if (!canViewCourse) {
       return res.status(404).json({
         success: false,
         message: "No course details found",
@@ -85,7 +91,7 @@ const getStudentViewCourseDetails = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      data: courseDetails,
+      data: presentCourseForStudent(course, ownerOrAdmin || enrolled),
     });
   } catch (e) {
     console.log(e);

@@ -6,22 +6,33 @@ import { AuthContext } from "@/context/auth-context";
 import { InstructorContext } from "@/context/instructor-context";
 import { fetchInstructorCourseListService } from "@/services";
 import { BarChart, Book, LogOut } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 
 function InstructorDashboardpage() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const { resetCredentials } = useContext(AuthContext);
   const { instructorCoursesList, setInstructorCoursesList } =
     useContext(InstructorContext);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [courseError, setCourseError] = useState("");
 
-  async function fetchAllCourses() {
-    const response = await fetchInstructorCourseListService();
-    if (response?.success) setInstructorCoursesList(response?.data);
-  }
+  const fetchAllCourses = useCallback(async () => {
+    setLoadingCourses(true);
+    setCourseError("");
+    try {
+      const response = await fetchInstructorCourseListService();
+      if (response?.success) setInstructorCoursesList(response?.data);
+      else setCourseError(response?.message || "Courses could not be loaded.");
+    } catch (error) {
+      setCourseError(error?.response?.data?.message || error?.message || "Courses could not be loaded.");
+    } finally {
+      setLoadingCourses(false);
+    }
+  }, [setInstructorCoursesList]);
 
   useEffect(() => {
     fetchAllCourses();
-  }, []);
+  }, [fetchAllCourses]);
 
   const menuItems = [
     {
@@ -48,8 +59,6 @@ function InstructorDashboardpage() {
     resetCredentials();
     sessionStorage.clear();
   }
-
-  console.log(instructorCoursesList, "instructorCoursesList");
 
   return (
     <div className="flex h-full min-h-screen bg-gray-100">
@@ -78,9 +87,11 @@ function InstructorDashboardpage() {
       <main className="flex-1 p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto">
           <h1 className="text-3xl font-bold mb-8">Dashboard</h1>
+          {loadingCourses && <p role="status">Loading instructor courses…</p>}
+          {courseError && <p role="alert" className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">{courseError}</p>}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {menuItems.map((menuItem) => (
-              <TabsContent value={menuItem.value}>
+              <TabsContent key={menuItem.value} value={menuItem.value}>
                 {menuItem.component !== null ? menuItem.component : null}
               </TabsContent>
             ))}

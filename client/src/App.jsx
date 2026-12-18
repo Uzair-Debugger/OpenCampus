@@ -14,6 +14,7 @@ import PaypalPaymentReturnPage from "./pages/student/payment-return";
 import StudentCoursesPage from "./pages/student/student-courses";
 import StudentViewCourseProgressPage from "./pages/student/course-progress";
 import AdminPage from "./pages/admin";
+import CourseAssessmentsPage from "./pages/course-assessments";
 
 function App() {
   const { auth } = useContext(AuthContext);
@@ -61,6 +62,16 @@ function App() {
         }
       />
       <Route
+        path="/instructor/course/:courseId/assessments"
+        element={
+          <RouteGuard
+            element={<CourseAssessmentsPage />}
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+          />
+        }
+      />
+      <Route
         path="/admin"
         element={
           <RouteGuard
@@ -93,6 +104,7 @@ function App() {
           path="course-progress/:id"
           element={<StudentViewCourseProgressPage />}
         />
+        <Route path="course/:id/assessments" element={<CourseAssessmentsPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

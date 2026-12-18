@@ -18,6 +18,15 @@ function notFound(req, res) {
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
+  if (err?.name === "MulterError") {
+    const tooLarge = err.code === "LIMIT_FILE_SIZE";
+    return errorResponse(
+      res,
+      tooLarge ? 413 : 400,
+      tooLarge ? "FILE_TOO_LARGE" : "INVALID_UPLOAD",
+      tooLarge ? "Uploaded file exceeds the allowed size" : "Upload request is invalid"
+    );
+  }
   if (err?.code === 11000) {
     return errorResponse(res, 409, "CONFLICT", "A record with this value already exists");
   }

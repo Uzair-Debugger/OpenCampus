@@ -12,6 +12,7 @@ const LessonSchema = new mongoose.Schema({
   type: { type: String, enum: ["video", "text", "resource"], default: "video" },
   videoUrl: String,
   public_id: String,
+  content: { type: String, default: "", maxlength: 50000 },
   freePreview: { type: Boolean, default: false },
   durationSeconds: { type: Number, default: 0, min: 0 },
   resources: [{ title: String, url: String, public_id: String }],
