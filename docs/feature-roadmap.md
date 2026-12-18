@@ -104,7 +104,7 @@ Feature IDs are reused in `implementation-status.md`.
 
 **Backend tasks**
 
-- PayPal capture verification and idempotency.
+- Stripe Checkout session verification and idempotent finalization (including signed webhook).
 - Free enrollment endpoint.
 - Published catalog/read rules.
 - Enrollment entitlement middleware.
@@ -122,7 +122,7 @@ Feature IDs are reused in `implementation-status.md`.
 **Testing**
 
 - Enrollment duplicate/replay tests.
-- Payment capture tests with mocked PayPal.
+- Payment capture tests with mocked Stripe sessions/webhooks.
 - Lesson access tests for preview/enrolled/non-enrolled.
 - Progress/resume tests.
 
@@ -132,7 +132,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Free/paid enrollment ends with one unique enrollment.
 - Catalog includes only published courses.
 - Progress resumes from persisted position.
-- PayPal callback cannot create duplicate enrollment.
+- Stripe webhook/callback cannot create duplicate enrollment.
 
 **Status:** Implemented with runtime verification and provider/media signing remaining
 
@@ -280,7 +280,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Course moderation uses explicit status transitions.
 - Email/provider failure does not break core LMS action.
 
-**Status:** Not Started
+**Status:** Implemented (automated tests passing; MongoDB/provider/browser runtime verification pending)
 
 ## Phase 4: Certificates and Analytics
 

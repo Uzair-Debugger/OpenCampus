@@ -7,7 +7,7 @@ that exists in this repository. It is an architecture proposal, not a claim that
 every proposed feature is already implemented.
 
 The current stack is React/Vite/Tailwind on the client and Express/Mongoose on
-the server, using MongoDB, JWT, Cloudinary, and PayPal. Preserve this stack and
+the server, using MongoDB, JWT, Cloudinary, and Stripe. Preserve this stack and
 add only capabilities supported by the resulting workflow.
 
 ## Executive Assessment
@@ -157,7 +157,7 @@ validation.
 | Student dashboard | Essential | Partial course list exists | P1 | Analytics, continue-learning query | Medium |
 | Course discovery | Essential | Basic catalog cards exist | P1 | Pagination, search, categories | Medium |
 | Search/filter | Essential | Partial query filtering and sorting exists | P1 | Text indexes or search provider | Medium |
-| Enrollment | Essential | PayPal purchase flow exists; free enrollment missing | P0 | Enrollment entity | Medium |
+| Enrollment | Essential | Stripe Checkout purchase and free enrollment both exist | P0 | Enrollment entity | Medium |
 | Learning progress | Essential | Partial progress exists | P0 | Lesson progress model | Medium |
 | Continue learning | Essential | Not reliably implemented | P1 | Last playback position | Medium |
 | Bookmarks/notes | Useful | Missing | P2 | Lesson entity, notes model | Medium |

@@ -60,8 +60,9 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/student/order/create` | POST | Create PayPal order | Required | Student | Partial course ID | Implemented, incomplete | Verify published/price/free/enrollment; capture pending order |
-| `/student/order/capture` | POST | Capture and enroll | Required | Order owner/Admin | Minimal | Implemented, incomplete | Verify PayPal, idempotency, canonical enrollment |
+| `/student/order/create` | POST | Create Stripe Checkout session | Required | Student/Admin | Server-loaded course ID, published/price/free checks | Implemented | Keep Stripe keys/webhook configured for runtime verification |
+| `/student/order/capture` | POST | Verify session and enroll | Required | Order owner/Admin | Session/order match, amount and metadata checks | Implemented | Signed webhook remains the production source of truth |
+| `/api/payments/stripe/webhook` | POST | Finalize paid orders | Stripe signature | Webhook secret | Raw body signature, session id match | Implemented | Verify live signed events in Stripe test mode |
 
 ## Student APIs
 
@@ -123,6 +124,33 @@ Dynamic API responses are sent with `Cache-Control: no-store`, and Express ETags
 are disabled. Clients must receive the current JSON response instead of a
 conditional `304 Not Modified`, which Axios does not treat as a normal success
 response for authentication checks.
+
+## Phase 3 Admin/Community/Notification APIs (implemented)
+
+| Endpoint | Method | Auth/authorization | Notes |
+|---|---|---|---|
+| `/api/admin/dashboard` | GET | Admin | Server aggregates: roles, course statuses, pending moderation, reported reviews, orders/revenue |
+| `/api/admin/users` | GET/PATCH | Admin | Paginated search/filter/sort; safe role/status/verification updates; last-admin/self protection; audit + notification |
+| `/api/admin/instructors` | GET | Admin | Instructor listing/verification view |
+| `/api/admin/courses` | GET | Admin | Moderation queue/list with filters |
+| `/api/admin/courses/:id` | GET | Admin | Course detail/preview for moderation |
+| `/api/admin/courses/:id/moderation` | PATCH | Admin | Explicit transition actions: approve/reject/request_changes/archive/restore_draft; reason/actor/audit/notification |
+| `/api/admin/courses/:id/publish` | PATCH | Admin | Compatibility endpoint mapped to moderated transitions (audited) |
+| `/api/admin/categories` | GET/POST/PATCH/DELETE | Admin | Category CRUD/disable; slug uniqueness; no duplicate/unsafe writes |
+| `/api/admin/enrollments` | GET/PATCH | Admin | Canonical enrollment management and status updates |
+| `/api/admin/reviews` | GET | Admin | Review moderation queue |
+| `/api/admin/reviews/:id/moderation` | PATCH | Admin | Visible/hidden/rejected moderation with audit |
+| `/api/admin/audit-events` | GET | Admin | Audit event listing |
+| `/api/courses/:courseId/reviews` | GET/POST | Authenticated; student enrolled for write | One review per student/course policy; visible aggregate |
+| `/api/courses/:courseId/reviews/:reviewId/report` | POST | Authenticated course access | Report sets review to reported |
+| `/api/courses/:courseId/discussions` | GET/POST | Enrolled student or course owner/admin | Async Q&A threads; cross-course access prevented |
+| `/api/discussions/:threadId/messages` | GET/POST | Enrolled student or course owner/admin | Thread replies; instructor/student notification |
+| `/api/discussions/:threadId/report` | POST | Course access | Report thread |
+| `/api/discussions/messages/:messageId/report` | POST | Course access | Report message |
+| `/api/notifications` | GET | Authenticated owner | Paginated list + unreadCount; optional unread filter |
+| `/api/notifications/unread-count` | GET | Authenticated owner | Unread count |
+| `/api/notifications/:id/read` | PATCH | Authenticated owner | Mark one read (ownership enforced) |
+| `/api/notifications/read-all` | POST | Authenticated owner | Mark all read |
 
 ## Cross-Cutting Improvements
 
