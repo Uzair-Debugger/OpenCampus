@@ -7,10 +7,23 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependency directories
 node_modules
+.pnp
+.pnp.js
+
+# Build outputs
 dist
 dist-ssr
-*.local
+build
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Server-specific
+server/uploads/
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +35,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Misc
+*.local
+coverage/
+.turbo
+kilo.*
+
+TESTING_*.md
