@@ -38,6 +38,7 @@ const CourseSchema = new mongoose.Schema({
   image: String,
   welcomeMessage: String,
   pricing: Number,
+  isFree: { type: Boolean, default: false },
   objectives: String,
   students: [
     {

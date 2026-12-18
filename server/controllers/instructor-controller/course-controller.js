@@ -6,7 +6,7 @@ const { createNotification } = require("../../services/notification-service");
 
 const allowedCourseFields = [
   "title", "category", "level", "primaryLanguage", "subtitle", "description",
-  "image", "welcomeMessage", "pricing", "objectives", "curriculum", "modules",
+  "image", "welcomeMessage", "pricing", "isFree", "objectives", "curriculum", "modules",
   "status", "isPublised",
 ];
 
@@ -24,6 +24,19 @@ function normalizeStatus(course) {
   return course?.isPublised ? "published" : "draft";
 }
 
+function normalizePricing(body) {
+  const isFree = body.isFree === true || body.isFree === "free" || body.isFree === "true";
+  if (isFree) {
+    body.isFree = true;
+    body.pricing = 0;
+  } else if (body.isFree === "paid" || body.isFree === "false") {
+    body.isFree = false;
+  }
+  if (body.pricing !== undefined && body.pricing !== "") body.pricing = Number(body.pricing);
+  if (body.pricing === 0) body.isFree = true;
+  return body;
+}
+
 function validateCourseFields(body, status) {
   const details = [];
   if (body.title !== undefined && (typeof body.title !== "string" || body.title.trim().length < 3 || body.title.trim().length > 160)) {
@@ -31,6 +44,9 @@ function validateCourseFields(body, status) {
   }
   if (body.pricing !== undefined && (!Number.isFinite(Number(body.pricing)) || Number(body.pricing) < 0 || Number(body.pricing) > 1000000)) {
     details.push({ field: "pricing", message: "Pricing must be a non-negative number" });
+  }
+  if (body.isFree === false && Number(body.pricing || 0) <= 0) {
+    details.push({ field: "pricing", message: "Paid courses must have a price greater than 0" });
   }
   if (body.curriculum !== undefined && !Array.isArray(body.curriculum)) {
     details.push({ field: "curriculum", message: "Curriculum must be an array" });
@@ -68,7 +84,7 @@ function validateCourseFields(body, status) {
 
 const addNewCourse = async (req, res) => {
   try {
-    const body = pickCourseFields(req.body);
+    const body = normalizePricing(pickCourseFields(req.body));
     const requestedStatus = body.status || "draft";
     if (!["draft", "in_review"].includes(requestedStatus)) {
       return res.status(400).json({ success: false, code: "INVALID_STATUS", message: "New courses can only be created as draft or in_review" });
@@ -142,7 +158,7 @@ const getCourseDetailsByID = async (req, res) => {
 const updateCourseByID = async (req, res) => {
   try {
     const { id } = req.params;
-    const updatedCourseData = pickCourseFields(req.body);
+    const updatedCourseData = normalizePricing(pickCourseFields(req.body));
     const course = await Course.findById(id);
     if (!course) return res.status(404).json({ success: false, message: "Course not found!" });
     if (req.user.role !== "admin" && String(course.instructorId) !== String(req.user._id)) {
