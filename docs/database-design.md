@@ -81,6 +81,16 @@ erDiagram
 8. Review uniqueness is currently available in the new model but should be
    migrated consistently.
 
+## Phase 3 Administration/Community/Notification Entities
+
+- `AuditEvent` records admin/instructor moderation actions (actor, action, target type/id, reason, metadata, timestamp).
+- `Category` stores admin-managed catalog categories (`name`, unique `slug`, active flag, audit actor IDs).
+- `Review` now includes moderation state (`visible|reported|hidden|rejected`), report metadata, and moderator metadata; unique `(courseId, studentId)` remains enforced.
+- `CourseDiscussionThread` stores async course Q&A threads (course, author, title/body, status, report/moderation fields, lastActivityAt).
+- `CourseDiscussionMessage` stores thread replies (thread/course/author/body/status/report/moderation fields).
+- `Course.moderation` stores submission/review actor, reason, action, and timestamps for course workflow transitions.
+- `Notification` stores user, title/message/type/readAt/link/sourceType/sourceId/metadata and is indexed by user+createdAt and unread state.
+
 ## Proposed Canonical Entities
 
 | Entity | Purpose | Key fields |

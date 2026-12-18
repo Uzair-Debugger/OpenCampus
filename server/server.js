@@ -14,6 +14,7 @@ const studentCourseProgressRoutes = require("./routes/student-routes/course-prog
 const adminRoutes = require("./routes/admin-routes");
 const learningRoutes = require("./routes/learning-routes");
 const { notFound, errorHandler, requestLogger } = require("./middleware/http-middleware");
+const { startDeadlineNotifier } = require("./services/deadline-service");
 
 const app = express();
 const PORT = env.port;
@@ -64,6 +65,7 @@ if (require.main === module) {
       process.exitCode = 1;
     });
   mongoose.connection.once("open", () => {
+    startDeadlineNotifier();
     app.listen(PORT, () => {
       console.info(JSON.stringify({ level: "info", event: "server_started", port: PORT }));
     });
