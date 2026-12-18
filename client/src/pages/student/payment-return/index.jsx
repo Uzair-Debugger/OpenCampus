@@ -3,12 +3,13 @@ import { captureAndFinalizePaymentService } from "@/services";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-function PaypalPaymentReturnPage() {
+function PaymentReturnPage() {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const paymentId = params.get("paymentId");
   const payerId = params.get("PayerID");
   const stripeSessionId = params.get("session_id");
+  const orderIdFromUrl = params.get("order_id");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -17,7 +18,8 @@ function PaypalPaymentReturnPage() {
     if (sessionPaymentId && hasPayer) {
       async function capturePayment() {
         try {
-          const orderId = JSON.parse(sessionStorage.getItem("currentOrderId") || "null");
+          const storedOrderId = JSON.parse(sessionStorage.getItem("currentOrderId") || "null");
+          const orderId = orderIdFromUrl || storedOrderId;
           const response = await captureAndFinalizePaymentService(
             sessionPaymentId,
             payerId || "",
@@ -37,7 +39,7 @@ function PaypalPaymentReturnPage() {
 
       capturePayment();
     }
-  }, [payerId, paymentId, stripeSessionId]);
+  }, [payerId, paymentId, stripeSessionId, orderIdFromUrl]);
 
   return (
     <Card>
@@ -48,4 +50,4 @@ function PaypalPaymentReturnPage() {
   );
 }
 
-export default PaypalPaymentReturnPage;
+export default PaymentReturnPage;
