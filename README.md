@@ -1,289 +1,279 @@
-# 🎓 MERN LMS with PayPal Integration
+# 🎓 OpenCampus
 
-A comprehensive **full-stack Learning Management System (LMS)** built with the **MERN Stack** that enables instructors to create and sell courses while students can purchase, learn, and track progress. Integrated with **PayPal** for seamless payment processing.
+**OpenCampus** is a full-stack Learning Management System built with the MERN stack. Instructors create and moderate courses, students enroll (free or paid), learn with progress tracking, and admins manage the platform. Payments are processed with **Stripe Checkout** — the previous PayPal integration has been replaced.
+
+Phase 3 (administration, moderated reviews/community, and notifications) is complete. The next phase brings AI-assisted learning and advanced analytics.
+
+---
+
+## ✅ Current Status
+
+| Phase | Scope | Status |
+|---|---|---|
+| Phase 0 | Foundation, auth, RBAC, validation, environment config | Complete |
+| Phase 1 | Catalog, free enrollment, canonical enrollment, progress | Complete |
+| Phase 2 | Module/lesson authoring, assignments, quizzes, grading | Complete |
+| Phase 3 | Admin dashboard, course moderation, reviews, community, notifications | **Complete** |
+| Phase 4 | AI tutoring/summaries, certificates, advanced analytics | Planned |
+
+> Automated checks: `cd server && npm test` and `cd client && npm run build` both pass. Live Stripe, MongoDB, Cloudinary, and browser verification is recommended before production deployment.
 
 ---
 
 ## 🚀 Features
 
-### 👨‍🏫 Instructor Features
-- **Course Creation & Management**: Create courses with title, description, pricing, and learning objectives.
-- **Lecture Management**: Upload video lectures with support for free preview videos.
-- **Course Curriculum**: Organize lectures into structured curriculum.
-- **Course Analytics**: Track student enrollments and course performance.
-- **Media Upload**: Upload course images and videos to Cloudinary.
-- **Course Publishing**: Control course visibility and publication status.
+### Instructor
+- Course creation and editing with **Free/Paid pricing toggle** (free courses are normalized to `pricing = 0`, `isFree = true`).
+- Ordered modules with video and text lessons, free previews, and rich course details.
+- Structured curriculum authoring with validation and server-side ownership checks.
+- Submit courses for admin review; direct instructor publishing is blocked.
+- Media upload (images/videos) to Cloudinary.
+- Assignment and quiz authoring, deadlines, grading, feedback, and instructor inbox.
+- Course discussions with students and notification events on new activity.
 
-### 👨‍🎓 Student Features
-- **Course Browsing**: Search and filter courses by category, level, and language.
-- **Course Purchase**: Secure payment via PayPal integration.
-- **Video Streaming**: Play course videos with progress tracking.
-- **Course Progress**: Track learning progress across lessons.
-- **My Courses**: Access all purchased courses in one place.
-- **Course Details**: View detailed course information before purchase.
+### Student
+- Browse, search, filter, and sort published courses.
+- **Paid enrollment** through Stripe Checkout or **free enrollment** with no payment step.
+- Video streaming with lesson progress, completion, and resume support.
+- Course details with free previews, ratings, reviews, and report action.
+- Async course Q&A discussions (no WebSockets or live chat).
+- Assignments, quizzes, graded results, and a notification center (list, unread count, mark read).
 
-### 💳 Payment Integration
-- **PayPal Payment Gateway**: Secure payment processing with PayPal.
-- **Order Management**: Complete order tracking and history.
-- **Payment Status Tracking**: Monitor payment and order status.
-- **Secure Transactions**: Encrypted payment data and secure tokens.
+### Admin & Moderation
+- Server-aggregated dashboard: users, courses, orders, revenue, pending moderation, reported reviews.
+- Paginated user search/filter/sort with safe role/status changes, self-protection, and last-admin protection.
+- Instructor verification and account status notifications.
+- Course moderation state machine: `draft → in_review → changes_requested / published / archived`, with actor, reason, and audit records.
+- Category CRUD/disable with unique slugs.
+- Enrollment management using the canonical `Enrollment` model.
+- Review and discussion moderation with hidden/rejected/report states.
+- Audit log of role, status, verification, category, enrollment, course, and review actions.
 
-### 🔐 Authentication & Security
-- **User Authentication**: JWT-based login/registration system.
-- **Role-Based Access**: Separate dashboards for Instructors and Students.
-- **Password Hashing**: Bcrypt for secure password storage.
-- **Session Management**: Token-based authentication via sessionStorage.
+### Notifications
+- Complete notification model: user, title, message, type, read state, link, source, timestamp.
+- Owner-scoped list, unread count, mark-read, and mark-all-read APIs with a header UI.
+- Events for enrollment, assignment created/due soon, submission graded, course publish/moderation, and account/enrollment status.
+- In-app first; email via an opt-out-aware adapter. `EMAIL_PROVIDER=console` is supported for local development; provider failures are logged and never break the underlying LMS action.
+
+---
+
+## 💳 Payments (Stripe)
+
+- **Stripe Checkout** (`mode: "payment"`) replaces PayPal. Price is always derived server-side from the course record — client-supplied price/user/owner values are ignored.
+- `POST /student/order/create` creates a pending `Order` and a Checkout Session, returning `checkoutUrl` / `approveUrl`.
+- `POST /student/order/capture` retrieves the session from Stripe and verifies: `payment_status === "paid"`, metadata `orderId`, session/order match, and amount before finalizing enrollment.
+- `POST /api/payments/stripe/webhook` verifies the `Stripe-Signature` header with `STRIPE_WEBHOOK_SECRET` and finalizes orders idempotently (source of truth in production).
+- Finalization marks the order paid/confirmed, upserts one canonical `Enrollment`, and preserves legacy purchase records for migration compatibility.
+- Free courses never create a Stripe session; they use `POST /student/course/enroll/:id`.
+- Legacy PayPal fields remain on `Order` only for historical record compatibility — PayPal is no longer part of the active checkout flow.
 
 ---
 
 ## 🏗️ Tech Stack
 
-- **Frontend**: React 18 + Vite + Tailwind CSS  
-- **UI Components**: Radix UI for accessible, customizable components  
-- **Routing**: React Router v6  
-- **State Management**: React Context API  
-- **HTTP Client**: Axios with JWT interceptors  
-- **Animations**: Framer Motion + React Confetti  
-- **Video Player**: React Player  
-- **Backend**: Node.js + Express.js  
-- **Database**: MongoDB with Mongoose ODM  
-- **Authentication**: JWT (JSON Web Tokens)  
-- **Media Storage**: Cloudinary  
-- **Payment Gateway**: PayPal REST SDK  
-- **Password Security**: Bcryptjs  
+- **Frontend**: React 18 + Vite + Tailwind CSS, Radix UI, React Router v6, React Context, Axios with JWT interceptor, Framer Motion, React Confetti, React Player.
+- **Backend**: Node.js + Express.js, Mongoose/MongoDB, JWT auth, bcryptjs, Multer, Cloudinary.
+- **Payments**: Stripe Checkout + signed webhooks (`stripe` Node SDK).
+- **Testing**: Node's built-in test runner (`npm test`) and Vite production build.
 
 ---
 
 ## 📂 Project Structure
 
-```
-MERN_LMS_With_Paypal_Integration/
+```text
+OpenCampus/
+├── client/                          # React + Vite frontend
+│   └── src/
+│       ├── pages/
+│       │   ├── auth/                 # Login / register
+│       │   ├── instructor/           # Instructor dashboard & course editor
+│       │   ├── student/              # Catalog, details, progress, payment return
+│       │   ├── course-assessments/   # Assignments & quizzes
+│       │   ├── admin/                # Admin dashboard & moderation UI
+│       │   └── not-found/
+│       ├── components/
+│       │   ├── instructor-view/      # Course landing, curriculum, media
+│       │   ├── student-view/         # Header notification center, course cards
+│       │   ├── common-form/          # Shared form controls
+│       │   ├── video-player/         # Custom React Player controls
+│       │   └── ui/                   # Reusable Radix/Tailwind components
+│       ├── context/                  # Auth, instructor, student state
+│       ├── services/                 # API service functions
+│       ├── config/                   # Form configs and constants
+│       └── api/axiosInstance.js      # Axios + JWT interceptor
 │
-├── client/ # React Frontend Application
-│ ├── package.json # Frontend dependencies
-│ ├── vite.config.js # Vite configuration
-│ ├── tailwind.config.js # Tailwind CSS setup
-│ ├── index.html # Main HTML file
-│ │
-│ └── src/
-│ ├── App.jsx # Main router component
-│ ├── main.jsx # Entry point
-│ ├── index.css # Global styles
-│ │
-│ ├── pages/ # Page components
-│ │ ├── auth/ # Login/Register page
-│ │ ├── instructor/ # Instructor dashboard & course creation
-│ │ ├── student/ # Student pages (home, courses, details, progress, payment)
-│ │ └── not-found/ # 404 page
-│ │
-│ ├── components/
-│ │ ├── common-form/ # Form components for auth
-│ │ ├── instructor-view/ # Instructor-specific components
-│ │ ├── student-view/ # Student-specific components
-│ │ ├── route-guard/ # Protected route wrapper
-│ │ ├── video-player/ # Video player component
-│ │ ├── media-progress-bar/ # Progress bar display
-│ │ └── ui/ # Reusable UI components (button, card, input, etc.)
-│ │
-│ ├── context/ # React Context for state management
-│ │ ├── auth-context/ # Authentication state
-│ │ ├── instructor-context/ # Instructor state
-│ │ └── student-context/ # Student state
-│ │
-│ ├── api/
-│ │ └── axiosInstance.js # Axios setup with JWT interceptor
-│ │
-│ ├── services/ # API service functions
-│ ├── config/ # Configuration constants
-│ ├── hooks/ # Custom React hooks (use-toast)
-│ └── lib/ # Utility functions
-│
-└── server/ # Node.js + Express Backend
- ├── server.js # Entry point
- ├── package.json # Backend dependencies
- │
- ├── routes/
- │ ├── auth-routes/ # Authentication endpoints
- │ ├── instructor-routes/ # Instructor course & media routes
- │ └── student-routes/ # Student purchase & course routes
- │
- ├── controllers/
- │ ├── auth-controller/ # Auth logic (register, login)
- │ ├── instructor-controller/ # Instructor course management
- │ └── student-controller/ # Student purchase & progress
- │
- ├── models/
- │ ├── User.js # User schema (Instructor/Student)
- │ ├── Course.js # Course schema with lectures
- │ ├── Order.js # Order schema for purchases
- │ ├── StudentCourses.js # Purchased courses mapping
- │ └── CourseProgress.js # Student progress tracking
- │
- ├── middleware/
- │ └── auth-middleware.js # JWT verification
- │
- └── helpers/
-  ├── paypal.js # PayPal SDK configuration
-  └── cloudinary.js # Cloudinary configuration
+└── server/                          # Node + Express backend
+    ├── server.js                    # Entry point (raw Stripe webhook route)
+    ├── routes/                      # auth, instructor, student, admin, media, learning
+    ├── controllers/
+    │   ├── auth-controller/
+    │   ├── instructor-controller/
+    │   ├── student-controller/      # Orders, Stripe webhook, progress, enrollment
+    │   └── admin-controller/
+    ├── models/                      # User, Course, Order, Enrollment, LessonProgress,
+    │                                # Assignment, Submission, Quiz, QuizAttempt, Review,
+    │                                # CourseDiscussionThread, CourseDiscussionMessage,
+    │                                # Notification, AuditEvent, Category, ...
+    ├── services/                    # enrollment, notification, audit, deadline,
+    │                                # course-visibility, course-content, assessment
+    ├── helpers/                     # stripe.js, cloudinary.js
+    ├── middleware/                  # auth-middleware, http-middleware
+    ├── config/environment.js
+    └── test/                        # Node test suite
 ```
+
+Documentation lives in `docs/` (roadmap, architecture, database design, API/security audits, decisions, testing strategy, and implementation status).
 
 ---
 
 ## ⚡ API Overview
 
-### Authentication Routes (`/auth`)
-- `POST /auth/register` – Register new user (Instructor or Student)
-- `POST /auth/login` – Login and receive JWT token
-- `POST /auth/logout` – Logout user
+### Auth
+- `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/check-auth`
 
-### Instructor Routes
+### Instructor
+- `POST /instructor/course/add`, `GET /instructor/course/get`, `GET /instructor/course/get/details/:id`, `PUT /instructor/course/update/:id`
+- `POST /instructor/course/:id/submit-for-review` — submit for admin moderation
+- `POST /media/upload-lecture`, `POST /media/bulk-upload`, `DELETE /media/delete/:id`
 
-#### Course Management (`/instructor/course`)
-- `POST /instructor/course/add` – Create new course
-- `GET /instructor/course/get` – Get all instructor's courses
-- `GET /instructor/course/get/details/:id` – Get course details
-- `PUT /instructor/course/update/:id` – Update course
+### Student courses, enrollment & payments
+- `GET /student/course/get`, `GET /student/course/get/details/:id`
+- `POST /student/course/enroll/:id` — free enrollment (no payment)
+- `POST /student/order/create` — create Stripe Checkout session
+- `POST /student/order/capture` — verify Stripe session and finalize order
+- `POST /api/payments/stripe/webhook` — signed Stripe webhook
+- `GET /student/courses-bought/get`
+- `GET /student/course-progress/get/:courseId`, `POST /student/course-progress/mark-lecture-viewed`, `POST /student/course-progress/reset-progress`
 
-#### Media Upload (`/media`)
-- `POST /media/upload-lecture` – Upload lecture video
-- `POST /media/bulk-upload` – Bulk upload media
-- `DELETE /media/delete/:id` – Delete media
+### Learning, reviews & community
+- Assignments, submissions, grading, quizzes, and attempts under `/api/assignments` and `/api/quizzes`
+- `POST /student/course/:courseId/review`, `GET /student/course/:courseId/reviews`, `POST /student/course/review/:reviewId/report`
+- Course discussion threads/messages with report and moderation endpoints
 
-### Student Routes
+### Notifications
+- `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/:id/read`, `POST /api/notifications/read-all`
 
-#### Browse Courses (`/student/course`)
-- `GET /student/course/get` – Get all published courses
-- `GET /student/course/get/details/:id` – Get course details
-
-#### Purchase & Orders (`/student/order`)
-- `POST /student/order/create` – Create PayPal payment order
-- `POST /student/order/capture` – Capture payment and finalize order
-
-#### Purchased Courses (`/student/courses-bought`)
-- `GET /student/courses-bought/get` – Get student's purchased courses
-
-#### Progress Tracking (`/student/course-progress`)
-- `POST /student/course-progress/add` – Add course progress
-- `GET /student/course-progress/get/:courseId` – Get course progress
+### Admin
+- `GET /api/admin/dashboard`
+- User search/filter/sort and role/status/verification actions
+- Course moderation queue and approve/reject/request-changes/archive/restore
+- Category CRUD/disable, enrollment management, review/discussion moderation, audit log
 
 ---
 
 ## 🛠️ Installation & Setup
 
 ### Prerequisites
-- Node.js >= 16  
-- MongoDB (local or Atlas)  
-- PayPal Developer Account  
-- Cloudinary Account  
+- Node.js >= 18
+- MongoDB (local or Atlas)
+- Stripe account (test mode keys are enough for development)
+- Cloudinary account
 
-### Backend Setup
+### Backend
 
-1. Navigate to server folder:
-   ```bash
-   cd MERN_LMS_With_Paypal_Integration/server
-   ```
+```bash
+cd OpenCampus/server
+npm install
+cp .env.example .env
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Configure `server/.env`:
 
-3. Create `.env` file:
-   ```env
-   MONGO_URI=mongodb://localhost/lms_db
-   PORT=5000
-   JWT_SECRET=replace-with-at-least-32-random-characters
-   CLIENT_URL=http://localhost:5173
-   PAYPAL_CLIENT_ID=your_paypal_client_id
-   PAYPAL_SECRET_ID=your_paypal_secret_id
-   CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
-   CLOUDINARY_API_KEY=your_cloudinary_api_key
-   CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-   ```
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/opencampus
+PORT=5000
+JWT_SECRET=replace-with-a-long-random-secret
+CLIENT_URL=http://localhost:5173
 
-4. Start backend server:
-   ```bash
-   npm run dev
-   ```
-   Server runs on `http://localhost:5000`
+# Stripe (required for paid courses)
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+PAYMENT_PROVIDER=stripe
 
-### Frontend Setup
+# Email (optional; console adapter is the default)
+EMAIL_PROVIDER=console
 
-1. Navigate to client folder:
-   ```bash
-   cd MERN_LMS_With_Paypal_Integration/client
-   ```
+# Media
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+Start the API:
 
-3. Update API base URL in `src/api/axiosInstance.js` if needed
+```bash
+npm run dev     # http://localhost:5000
+npm test        # Node test suite
+```
 
-4. Start frontend development server:
-   ```bash
-   npm run dev
-   ```
-   Frontend runs on `http://localhost:5173`
+### Frontend
+
+```bash
+cd OpenCampus/client
+npm install
+npm run dev     # http://localhost:5173
+```
+
+Set `VITE_API_URL` in `client/.env` if the API is not at `http://localhost:5000`.
 
 ---
 
-## 🔄 Development Workflow
+## 💳 Stripe webhook setup
 
-1. **Start Backend**: `npm run dev` from server folder
-2. **Start Frontend**: `npm run dev` from client folder
-3. **Make Changes**: Edit components, controllers, or models
-4. **Hot Reload**: Changes reflect automatically
-5. **Test Payment**: Use PayPal sandbox mode for testing
-
----
-
-## 💳 PayPal Integration Setup
-
-1. **Create PayPal Developer Account**: https://developer.paypal.com
-2. **Get Sandbox Credentials**: Client ID and Secret
-3. **Add to .env**: Configure PayPal credentials
-4. **Test Payments**: Use PayPal sandbox test accounts
+1. In the Stripe Dashboard, add an endpoint pointing to `http://your-domain/api/payments/stripe/webhook`.
+2. Subscribe to `checkout.session.completed`.
+3. Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
+4. For local development, use the Stripe CLI:
+   ```bash
+   stripe listen --forward-to localhost:5000/api/payments/stripe/webhook
+   ```
+5. Test a paid course in Stripe test mode and confirm only one `Enrollment` is created.
+6. Test a free course and confirm no Stripe session is created.
 
 ---
 
-## 🔮 Future Enhancements
+## 🧪 Verification
 
-- Certificate generation upon course completion
-- Discussion forums and moderated course communities
-- Instructor payout workflows
-- Coupon and discount code management
-- Email notification delivery
-- Live classrooms via WebRTC
-- Provider-backed AI tutoring and study assistance
+- `cd server && npm test` — automated backend tests (models, services, auth, API smoke, course progress, Phase 3 behavior).
+- `cd client && npm run build` — production build.
+- Manual browser checks:
+  1. Register as instructor, create a **Free** course and a **Paid** course.
+  2. Submit each for review; as admin, approve them through the moderation queue.
+  3. As student, enroll in the free course and complete Stripe Checkout for the paid course.
+  4. Confirm both appear in **My Courses** and lesson video plays.
+  5. Post a review and a discussion question; report and moderate them as admin.
+  6. Check the notification bell for enrollment/moderation events and mark all read.
+  7. Log in as a second student and verify they cannot access the first student's progress, reviews, or notifications.
 
 ---
 
-## Manual Phase 1 Verification
+## 🔮 Roadmap
 
-1. Configure MongoDB and set `JWT_SECRET` and `CLIENT_URL` in `server/.env`.
-2. Start MongoDB, then run `cd server && npm run dev`.
-3. Start the frontend with `cd client && npm run dev`.
-4. Register or log in as a student.
-5. Open the course catalog and verify search, filters, sorting, and published-only results.
-6. Open a free course and select `Enroll for Free`; confirm it redirects to the
-   course progress page and only one enrollment is created.
-7. Open the same course again and verify repeat enrollment is rejected or remains
-   single-record.
-8. As a paid-course student, verify `create order` does not use client-provided
-   price or course owner values.
-9. Play an enrolled lesson and advance to 90 percent; verify canonical progress
-   and lesson completion can be fetched from the progress API.
-10. Log in as a second student and verify they cannot access the first student's
-    progress or purchased-course list.
-11. As an instructor, update `/instructor/course/:id/modules` for an owned course
-    and verify the module structure is persisted.
-12. Run `cd server && npm run backfill:enrollments` only against a backup or test
-    MongoDB database before migrating production records.
+### Next: AI & advanced learning (Phase 4)
+- Provider-backed AI lesson summaries and study notes.
+- RAG course assistant grounded in enrolled course content.
+- AI-generated quizzes and flashcards.
+- Semantic course search and recommendations.
 
-Runtime provider and database verification remains required for PayPal capture,
-Cloudinary upload/delete, and MongoDB migration/backfill.
+### Also planned
+- Completion certificates with public verification.
+- Instructor analytics and payout workflows.
+- Coupons and discounts.
+- Password reset, rate limiting, and account lockout.
+- MongoDB-backed integration/E2E tests and protected/signed media delivery.
+
+Live classrooms/WebRTC are deferred; community is intentionally async only.
+
+---
+
+## 📚 Documentation
+
+- `docs/feature-roadmap.md` — phased feature plan
+- `docs/implementation-status.md` — current feature matrix
+- `docs/implementation-guide.md`, `docs/architecture.md`, `docs/decisions.md`
+- `docs/database-design.md` — schemas and indexes
+- `docs/api-audit.md`, `docs/security-audit.md`, `docs/testing-strategy.md`
+- `docs/ai-integration.md` — planned AI architecture
 
 ---
 
@@ -295,8 +285,8 @@ This project is licensed under the ISC License.
 
 ## 🙋 Support
 
-For issues or questions, feel free to reach out or create an issue in the repository.
+For issues or questions, open an issue in the **OpenCampus** repository.
 
 ---
 
-**Built as a complete Learning Management System solution for course selling and learning.**
+**OpenCampus — a modern, moderated, payment-ready LMS built for learning at scale.**

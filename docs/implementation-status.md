@@ -1,5 +1,12 @@
 # Implementation Status
 
+## Current Phase Status
+
+Phases 0–3 are complete. Phase 3 delivered administration, course moderation,
+review/discussion moderation, and notification delivery. Payment processing now
+uses Stripe Checkout (free courses bypass payment). AI-assisted learning,
+certificates, and advanced analytics are planned for the next phase.
+
 ## Status Definitions
 
 - **Not Started**: No verified implementation.
@@ -30,7 +37,7 @@
 | LMS-04 | Draft/publish/archive workflow and validation | P1 | Implemented | Course fields and module lessons | Instructor editor and `server/controllers/instructor-controller/course-controller.js`; runtime publication test pending |
 | LMS-04 | Category/tag entities | P1 | Not Started | Admin/category UI | `database-design.md` |
 | LMS-05 | Free enrollment | P0 | Implemented | Enrollment entity | `/student/course/enroll/:id`; enrollment notification emitted on new enrollment |
-| LMS-05 | PayPal create/capture | P0 | In Progress | PayPal sandbox, capture verification | Order controller replay guard and server-loaded price |
+| LMS-05 | Stripe Checkout create/capture | P0 | Implemented | Stripe keys, webhook secret | Server-loaded price, signed webhook, session verification, idempotent finalize |
 | LMS-05 | Canonical enrollment | P0 | Implemented | Migration/backfill script | `server/models/Enrollment.js`, `server/services/enrollment-service.js` |
 | LMS-05 | Duplicate purchase prevention | P0 | In Progress | Canonical enrollment | Order route/controller |
 | LMS-06 | Cloudinary upload/delete | P1 | Implemented | Credentials, ownership | `server/helpers/cloudinary.js`, media routes |
@@ -111,7 +118,8 @@
 - Community uses async course discussion threads/messages with author/course/status/report/moderation fields, enrollment/owner access checks, and cross-course access prevention. Instructor/student replies generate notifications.
 - Notifications include source/type metadata, paginated list, unread count, mark-read, mark-all-read, and ownership-scoped access.
 - Email delivery uses an opt-out-aware provider adapter (`EMAIL_PROVIDER=console` supported). Failures are logged and do not fail LMS actions. Due-soon reminders run as a best-effort deduped in-process interval.
-- Automated checks: existing server Node tests pass (32/32) and client production build passes. New Phase 3 API behavior still needs MongoDB-backed integration/runtime verification.
+- Automated checks: server Node tests pass (36/36) and client production build passes. Phase 3 implementation is complete; MongoDB-backed integration, live Stripe, and browser verification remain recommended before production deployment.
+- Payments now use Stripe Checkout with server-derived pricing, session verification, a signed webhook, and idempotent enrollment finalization. Free courses bypass payment entirely.
 
 ## Phase 2 Implementation Evidence
 

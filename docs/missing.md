@@ -7,6 +7,12 @@ Items marked **Verified** were traced through code. **Runtime Verification
 Required** means the source exists but behavior depends on MongoDB, provider
 sandbox credentials, or browser execution.
 
+> **Note:** This is a historical audit snapshot. Several findings below (notably
+> payment identity, free enrollment, course publishing/moderation, and
+> notifications) have since been implemented. See `implementation-status.md` for
+> the current state. PayPal references below describe the superseded flow;
+> payments now use Stripe Checkout.
+
 ## Severity Definitions
 
 - **Critical**: Blocks core security or business correctness.

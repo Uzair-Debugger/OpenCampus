@@ -11,7 +11,7 @@ Each ADR records context, decision, alternatives, and consequences.
 **Context**
 
 The repository is a React/Vite/Tailwind frontend with Express/Mongoose/MongoDB
-and installed Cloudinary/PayPal integrations.
+and installed Cloudinary/Stripe integrations.
 
 **Decision**
 

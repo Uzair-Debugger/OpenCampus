@@ -9,7 +9,7 @@ The repository is a React/Express/MongoDB application using:
 - MongoDB and Mongoose.
 - JWT bearer authentication and bcrypt password hashing.
 - Cloudinary for media.
-- PayPal for course purchases.
+- Stripe Checkout for course purchases.
 - React Player for lesson playback.
 
 These technologies are appropriate for the current portfolio/MVP scope.
@@ -22,7 +22,7 @@ flowchart LR
     Browser[React + Vite] -->|Axios + JWT| API[Express API]
     API --> Auth[JWT Middleware]
     API --> Courses[Course Controllers]
-    API --> Orders[PayPal Controllers]
+    API --> Orders[Stripe Checkout Controllers]
     API --> Progress[Progress Controllers]
     API --> Admin[Admin APIs]
     API --> Learning[Learning/APIs]
@@ -32,7 +32,7 @@ flowchart LR
     Admin --> Mongo
     Learning --> Mongo
     API --> Cloudinary[Cloudinary]
-    API --> PayPal[PayPal REST]
+    API --> Stripe[Stripe Checkout + Webhooks]
 ```
 
 Current organization:
@@ -41,7 +41,7 @@ Current organization:
 - Authentication, instructor, and student state use React Context.
 - Express routes directly load controller or route logic.
 - Mongoose models mix embedded and referenced data.
-- PayPal and Cloudinary are integrated through helper modules.
+- Stripe and Cloudinary are integrated through helper modules.
 - Cross-cutting concerns are not yet centralized.
 - Phase 2 keeps course modules/lessons embedded in `Course`, while assignment
   submissions, quiz attempts, and private assignment file metadata use
@@ -53,7 +53,7 @@ Primary files:
 - [Backend entry point](/D:/Web%20Development/LMS/server/server.js)
 - [Authentication middleware](/D:/Web%20Development/LMS/server/middleware/auth-middleware.js)
 - [Cloudinary helper](/D:/Web%20Development/LMS/server/helpers/cloudinary.js)
-- [PayPal helper](/D:/Web%20Development/LMS/server/helpers/paypal.js)
+- [Stripe helper](/D:/Web%20Development/LMS/server/helpers/stripe.js)
 
 ## 3. Frontend Architecture
 
@@ -573,7 +573,7 @@ Do not log:
 
 - Passwords or reset tokens.
 - JWT values.
-- PayPal secrets or full payment credentials.
+- Stripe secret keys, webhook secrets, or full payment credentials.
 - Cloudinary API secrets.
 - Full personal or student submissions.
 - Raw AI provider prompts containing private data.
@@ -640,8 +640,8 @@ Run critical workflows:
 
 Add instructor and admin scenarios in separate browser contexts.
 
-Mock PayPal and Cloudinary in automated tests; verify callback/security behavior
-with provider sandboxes separately.
+Mock Stripe sessions/webhooks and Cloudinary in automated tests; verify callback/security behavior
+with provider test mode separately.
 
 ## 14. Deployment Architecture
 
@@ -651,7 +651,7 @@ A simple MVP deployment can remain:
 - Express API on a Node host or container.
 - MongoDB Atlas or managed MongoDB.
 - Cloudinary for media.
-- PayPal sandbox or production credentials.
+- Stripe test-mode or production credentials and webhook signing secret.
 
 ```mermaid
 flowchart LR
@@ -660,7 +660,7 @@ flowchart LR
     LB --> API[Express Instances]
     API --> Mongo[(Managed MongoDB)]
     API --> Media[(Cloudinary/CDN)]
-    API --> Pay[PayPal]
+    API --> Pay[Stripe]
     API --> Email[Email Provider]
 ```
 
@@ -684,7 +684,7 @@ Priority security work:
 - Apply authentication and authorization consistently to all routes.
 - Remove user IDs supplied by clients as authority for enrollment/progress.
 - Bind payment data to server-loaded course and authenticated user.
-- Verify PayPal capture before finalizing an order.
+- Verify the Stripe Checkout session (paid status, metadata, amount) before finalizing an order.
 - Use idempotency and replay protection for payment capture.
 - Sign or authorize private media URLs.
 - Validate all uploads and assignments.
@@ -698,7 +698,7 @@ Priority security work:
 
 ## 16. Important Design Decisions
 
-1. Preserve MERN, MongoDB, Cloudinary, and PayPal.
+1. Preserve MERN, MongoDB, Cloudinary, and Stripe.
 2. Improve boundaries incrementally instead of rewriting the application.
 3. Use an enrollment entity as the canonical access record.
 4. Use structured modules and lessons for future learning workflows.
