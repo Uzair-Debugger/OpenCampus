@@ -15,7 +15,13 @@ const uploadMediaToCloudinary = async (filePath) => {
 
     return result;
   } catch (error) {
-    throw new Error("Error uploading media to provider", { cause: error });
+    console.error(JSON.stringify({
+      level: "error",
+      event: "cloudinary_upload_failed",
+      message: error.message,
+      http_code: error.http_code,
+    }));
+    throw new Error("Error uploading media to provider");
   }
 };
 
