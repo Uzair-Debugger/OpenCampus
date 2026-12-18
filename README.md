@@ -2,7 +2,7 @@
 
 **OpenCampus** is a full-stack Learning Management System built with the MERN stack. Instructors create and moderate courses, students enroll (free or paid), learn with progress tracking, and admins manage the platform. Payments are processed with **Stripe Checkout** — the previous PayPal integration has been replaced.
 
-Phase 3 (administration, moderated reviews/community, and notifications) is complete. The next phase brings AI-assisted learning and advanced analytics.
+Phases 0–4 are complete. Phase 4 added canonical role-based analytics and completion certificates. AI-assisted learning remains a later phase and was intentionally not implemented here.
 
 ---
 
@@ -14,7 +14,7 @@ Phase 3 (administration, moderated reviews/community, and notifications) is comp
 | Phase 1 | Catalog, free enrollment, canonical enrollment, progress | Complete |
 | Phase 2 | Module/lesson authoring, assignments, quizzes, grading | Complete |
 | Phase 3 | Admin dashboard, course moderation, reviews, community, notifications | **Complete** |
-| Phase 4 | AI tutoring/summaries, certificates, advanced analytics | Planned |
+| Phase 4 | Canonical analytics, completion certificates, public verification | **Complete** |
 
 > Automated checks: `cd server && npm test` and `cd client && npm run build` both pass. Live Stripe, MongoDB, Cloudinary, and browser verification is recommended before production deployment.
 
@@ -30,6 +30,7 @@ Phase 3 (administration, moderated reviews/community, and notifications) is comp
 - Media upload (images/videos) to Cloudinary.
 - Assignment and quiz authoring, deadlines, grading, feedback, and instructor inbox.
 - Course discussions with students and notification events on new activity.
+- Canonical analytics for owned courses: unique enrollments, confirmed revenue, completion, engagement, grade distribution, and submission backlog.
 
 ### Student
 - Browse, search, filter, and sort published courses.
@@ -38,6 +39,8 @@ Phase 3 (administration, moderated reviews/community, and notifications) is comp
 - Course details with free previews, ratings, reviews, and report action.
 - Async course Q&A discussions (no WebSockets or live chat).
 - Assignments, quizzes, graded results, and a notification center (list, unread count, mark read).
+- Private learning analytics: enrolled/in-progress/completed counts, recent activity, continue-learning, assessment and deadline overview.
+- Completion certificates issued once per enrollment with a private printable view and minimal public verification page.
 
 ### Admin & Moderation
 - Server-aggregated dashboard: users, courses, orders, revenue, pending moderation, reported reviews.
@@ -48,6 +51,7 @@ Phase 3 (administration, moderated reviews/community, and notifications) is comp
 - Enrollment management using the canonical `Enrollment` model.
 - Review and discussion moderation with hidden/rejected/report states.
 - Audit log of role, status, verification, category, enrollment, course, and review actions.
+- Canonical platform analytics with bounded UTC date ranges, role/status counts, revenue/completion summaries, and consistent daily trends.
 
 ### Notifications
 - Complete notification model: user, title, message, type, read state, link, source, timestamp.
@@ -249,15 +253,14 @@ Set `VITE_API_URL` in `client/.env` if the API is not at `http://localhost:5000`
 
 ## 🔮 Roadmap
 
-### Next: AI & advanced learning (Phase 4)
+### Next: AI & advanced learning (Phase 5)
 - Provider-backed AI lesson summaries and study notes.
 - RAG course assistant grounded in enrolled course content.
 - AI-generated quizzes and flashcards.
 - Semantic course search and recommendations.
 
 ### Also planned
-- Completion certificates with public verification.
-- Instructor analytics and payout workflows.
+- Instructor payout workflows.
 - Coupons and discounts.
 - Password reset, rate limiting, and account lockout.
 - MongoDB-backed integration/E2E tests and protected/signed media delivery.

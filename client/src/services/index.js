@@ -278,8 +278,8 @@ export async function releaseQuizResultsService(quizId) {
   return data;
 }
 
-export async function fetchCourseAnalyticsService(courseId) {
-  const { data } = await axiosInstance.get(`/api/courses/${courseId}/analytics`);
+export async function fetchCourseAnalyticsService(courseId, params = {}) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/analytics`, { params });
   return data;
 }
 
@@ -370,5 +370,41 @@ export async function reportDiscussionThreadService(threadId, payload) {
 }
 export async function reportDiscussionMessageService(messageId, payload) {
   const { data } = await axiosInstance.post(`/api/discussions/messages/${messageId}/report`, payload);
+  return data;
+}
+
+// Phase 4: canonical analytics and certificates.
+export async function fetchStudentAnalyticsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/analytics/student", { params });
+  return data;
+}
+
+export async function fetchInstructorAnalyticsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/analytics/instructor", { params });
+  return data;
+}
+
+export async function fetchPlatformAnalyticsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/analytics", { params });
+  return data;
+}
+
+export async function issueCertificateService(courseId) {
+  const { data } = await axiosInstance.post("/api/certificates", { courseId });
+  return data;
+}
+
+export async function fetchMyCertificatesService(params = {}) {
+  const { data } = await axiosInstance.get("/api/certificates/mine", { params });
+  return data;
+}
+
+export async function fetchMyCertificateService(certificateId) {
+  const { data } = await axiosInstance.get(`/api/certificates/mine/${certificateId}`);
+  return data;
+}
+
+export async function verifyCertificateService(verificationId) {
+  const { data } = await axiosInstance.get(`/api/certificates/${encodeURIComponent(verificationId)}/verify`);
   return data;
 }

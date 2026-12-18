@@ -308,12 +308,11 @@ function CourseAssessmentsPage() {
       {isInstructor && analytics && (
         <section className="rounded-lg border bg-white p-4">
           <h2 className="text-xl font-semibold">Course overview</h2>
-          <p>{analytics.enrollmentCount} enrolled · {analytics.submissionCount} submissions · {analytics.quizAttemptCount} quiz attempts</p>
-          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-            {analytics.students.map((entry) => (
-              <li key={entry.student?._id} className="text-sm">{entry.student?.userName || entry.student?.userEmail} — {entry.status}</li>
-            ))}
-          </ul>
+          <p>
+            {analytics.summary?.enrollmentCount ?? 0} enrolled ·{" "}
+            {analytics.summary?.submissionCount ?? 0} submissions ·{" "}
+            {analytics.summary?.quizAttemptCount ?? 0} quiz attempts
+          </p>
         </section>
       )}
 

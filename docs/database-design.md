@@ -107,7 +107,7 @@ erDiagram
 | QuizAttempt | Student attempt result | quiz, student, answers, score, timestamps |
 | Review | Student course rating | course, student, rating, comment |
 | Notification | User in-app event | user, type, message, readAt |
-| Certificate | Completion credential | user, course, ID, issue date |
+| Certificate | Completion credential | user, course, enrollment, unique verification ID, issue date, title snapshot, evidence, template version, status |
 | AuditEvent | Security/admin history | actor, action, target, metadata |
 | Category | Managed course taxonomy | name, slug, status |
 
@@ -147,9 +147,19 @@ erDiagram
 - `assignmentFiles.publicId`: unique provider asset identity.
 - `assignmentFiles`: indexes on assignment, course, and uploader to scope reads.
 - `reviews`: unique `(courseId, studentId)`.
-- `certificates`: unique `(courseId, userId)` or unique verification ID.
+- `certificates`: unique `verificationId`, `enrollmentId`, and `(userId, courseId)`; one
+  credential per canonical enrollment. `enrollmentId`, `courseTitleSnapshot`,
+  `issueDate`, `evidence`, and `templateVersion` are immutable after issue.
+  Only `status` (`valid`/`revoked`) may be changed by server code.
 - `categories.slug`: unique.
 - `notifications`: index `(userId, createdAt)`.
+
+The current completion policy treats every course lesson, assignment, and quiz
+as required because these models do not expose an optional-requirement flag.
+Lessons require completed `LessonProgress`; assignments require a canonical
+submission; quizzes require a submitted, scored attempt meeting `passPercent`
+(or any scored submission when the threshold is zero). The certificate's
+completion evidence date is the latest required completion event.
 
 ## Migration Considerations
 

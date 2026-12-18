@@ -2,10 +2,13 @@
 
 ## Current Phase Status
 
-Phases 0–3 are complete. Phase 3 delivered administration, course moderation,
-review/discussion moderation, and notification delivery. Payment processing now
-uses Stripe Checkout (free courses bypass payment). AI-assisted learning,
-certificates, and advanced analytics are planned for the next phase.
+Phases 0–4 implementation is complete. Phase 3 delivered administration, course
+moderation, review/discussion moderation, and notification delivery. Phase 4
+added canonical role-based analytics and completion certificates. Backend test
+and frontend build checks pass; MongoDB-backed integration and browser
+verification remain pending. Payment processing uses Stripe Checkout (free
+courses bypass payment). AI-assisted learning is deferred and was intentionally
+not implemented in Phase 4.
 
 ## Status Definitions
 
@@ -62,15 +65,15 @@ certificates, and advanced analytics are planned for the next phase.
 | LMS-11 | Notification model/API | P1 | Implemented | Auth | `server/models/Notification.js`, list/unread-count/read/read-all endpoints, source metadata, ownership scoping |
 | LMS-11 | Notification UI | P1 | Implemented | Frontend service | Student header notification panel with unread count, list, mark-read, mark-all-read |
 | LMS-11 | Enrollment/deadline/email events | P1 | Implemented | Job/email provider | Enrollment/assignment/grade/moderation/account events; opt-out-aware email adapter; best-effort due-soon notifier (interval, deduped) |
-| LMS-12 | Student analytics API | P1 | In Progress | Canonical enrollment/progress | Learning routes |
-| LMS-12 | Instructor analytics | P1 | In Progress | Confirmed orders/progress | Learning/admin routes |
-| LMS-12 | Platform analytics | P1 | In Progress | Canonical aggregates | Admin routes |
+| LMS-12 | Student analytics API | P1 | Tested | Canonical enrollment/progress | `server/services/analytics-service.js`, `/api/analytics/student`, `client/src/pages/student/analytics` |
+| LMS-12 | Instructor analytics | P1 | Tested | Confirmed orders/progress | `/api/analytics/instructor`, `/api/courses/:courseId/analytics`, `client/src/pages/instructor/analytics` |
+| LMS-12 | Platform analytics | P1 | Tested | Canonical aggregates | `/api/admin/analytics`, `client/src/pages/admin/analytics` |
 | LMS-13 | Password hashing/bcrypt | P0 | Implemented | None | Auth controller |
 | LMS-13 | JWT secret configuration | P0 | Implemented | Deployment env | Auth middleware/controller, `server/config/environment.js` |
 | LMS-13 | Password reset | P0 | Not Started | Email/reset tokens | LMS-13 |
 | LMS-13 | Rate limits/account lockout | P0 | Not Started | Redis optional | LMS-13 |
-| LMS-14 | Completion certificates | P2 | Not Started | Completion policy/storage | LMS-07 |
-| LMS-14 | Public verification | P2 | Not Started | Certificate ID | LMS-14 |
+| LMS-14 | Completion certificates | P2 | Tested | Completion policy/storage | `server/models/Certificate.js`, `server/services/certificate-service.js`, `client/src/pages/student/certificates` |
+| LMS-14 | Public verification | P2 | Tested | Certificate ID | `/api/certificates/:verificationId/verify`, `client/src/pages/certificate-verification` |
 | LMS-15 | AI lesson summaries | P2 | Not Started | Lesson text/provider adapter | `ai-integration.md` |
 | LMS-15 | RAG course assistant | P2 | Not Started | Chunks/embeddings/enrollment | `ai-integration.md` |
 | LMS-15 | AI quiz/flashcards | P2 | Not Started | Lesson content/provider | `ai-integration.md` |
@@ -120,6 +123,41 @@ certificates, and advanced analytics are planned for the next phase.
 - Email delivery uses an opt-out-aware provider adapter (`EMAIL_PROVIDER=console` supported). Failures are logged and do not fail LMS actions. Due-soon reminders run as a best-effort deduped in-process interval.
 - Automated checks: server Node tests pass (36/36) and client production build passes. Phase 3 implementation is complete; MongoDB-backed integration, live Stripe, and browser verification remain recommended before production deployment.
 - Payments now use Stripe Checkout with server-derived pricing, session verification, a signed webhook, and idempotent enrollment finalization. Free courses bypass payment entirely.
+
+## Phase 4 Implementation Evidence
+
+- Analytics are derived from `Enrollment`, confirmed `Order`, `LessonProgress`,
+  `Submission`, `QuizAttempt`, `Course`, and `Notification` records. Embedded
+  `Course.students` is not used for metrics.
+- Date-only ranges are interpreted in UTC with an inclusive `23:59:59.999Z` end
+  day, a default 30-day window, and a 366-day maximum. Pagination is bounded.
+- Student analytics exposes only the authenticated learner's enrollments,
+  progress, counts, deadlines, and activity. No private submission content or
+  other-user data is returned.
+- Instructor analytics is scoped to owned courses; revenue comes only from
+  confirmed non-refunded orders in the requested date range for those courses.
+  Student, instructor, and admin analytics include distinct active learners
+  from canonical enrollment, progress, submission, and quiz events. Completion
+  funnels match progress to its canonical enrollment ID; admin analytics
+  includes role/status counts, course status counts, summaries, and UTC trends.
+- `Certificate` has unique verification IDs, enrollment IDs, and
+  `(userId, courseId)` pairs. Schema and query guards prevent issue fields from
+  being changed or a certificate from being deleted; only status may be changed.
+- Certificates are issued only after every course lesson is completed, every
+  assignment is submitted, and every quiz satisfies its pass threshold. Issuance
+  is once per canonical enrollment, and completion evidence uses the latest
+  required completion event. Duplicate/racing issuance returns the existing
+  credential.
+- Public verification returns only `verificationId`, `valid`, `courseTitle`,
+  `issueDate`, and `templateVersion`. It never exposes user identity, email,
+  grades, evidence, or submissions.
+- Certificate delivery is an HTML printable view (`window.print()`); no PDF
+  queue was added because ADR-005 does not justify one at current volume.
+- Automated checks: `cd server && npm test` passes 67/67, including completion,
+  duplicate issuance, verification privacy, revenue reconciliation,
+  authorization, and UTC range tests. `cd client && npm run build` passes.
+  MongoDB-backed integration, live Stripe, and browser verification remain
+  recommended before production deployment.
 
 ## Phase 2 Implementation Evidence
 
