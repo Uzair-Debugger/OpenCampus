@@ -70,8 +70,14 @@ function StudentViewCourseDetailsPage() {
   }
 
   function handleSetFreePreview(getCurrentVideoInfo) {
-    console.log(getCurrentVideoInfo);
     setDisplayCurrentVideoFreePreview(getCurrentVideoInfo?.videoUrl);
+  }
+
+  async function handleFreeEnrollment() {
+    const response = await enrollInFreeCourseService(studentViewCourseDetails?._id);
+    if (response?.success) {
+      navigate(`/course-progress/${studentViewCourseDetails?._id}`);
+    }
   }
 
   async function handleCreatePayment() {
@@ -93,7 +99,6 @@ function StudentViewCourseDetailsPage() {
       coursePricing: studentViewCourseDetails?.pricing,
     };
 
-    console.log(paymentPayload, "paymentPayload");
     const response = await createPaymentService(paymentPayload);
 
     if (response.success) {
@@ -104,12 +109,6 @@ function StudentViewCourseDetailsPage() {
       setApprovalUrl(response?.data?.approveUrl);
     }
 
-    async function handleFreeEnrollment() {
-      const response = await enrollInFreeCourseService(studentViewCourseDetails?._id);
-      if (response?.success) {
-        navigate(`/course-progress/${studentViewCourseDetails?._id}`);
-      }
-    }
   }
 
   useEffect(() => {
@@ -156,12 +155,6 @@ function StudentViewCourseDetailsPage() {
           <span className="flex items-center">
             <Globe className="mr-1 h-4 w-4" />
             {studentViewCourseDetails?.primaryLanguage}
-          </span>
-          <span>
-            {studentViewCourseDetails?.students.length}{" "}
-            {studentViewCourseDetails?.students.length <= 1
-              ? "Student"
-              : "Students"}
           </span>
         </div>
       </div>

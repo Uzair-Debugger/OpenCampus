@@ -38,10 +38,11 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/instructor/course/add` | POST | Create course | Required | Instructor/Admin | Partial | Implemented, incomplete | Server-loaded owner, schema validation, draft status |
-| `/instructor/course/get` | GET | List owned/all courses | Required | Instructor/Admin | Filter none | Implemented, incomplete | Pagination and ownership/admin branch |
+| `/instructor/course/add` | POST | Create draft/published course | Required | Instructor/Admin | Title/category/content/status allowlist | Implemented, Phase 2 | Server-derived owner; validate required content before publish |
+| `/instructor/course/get` | GET | List owned/all courses | Required | Instructor/Admin | Owner filter; canonical enrollment count | Implemented, Phase 2 | Add pagination when course lists grow |
 | `/instructor/course/get/details/:id` | GET | Course detail | Required | Owner/Admin | ID only | Implemented, incomplete | Publish preview policy and validation |
-| `/instructor/course/update/:id` | PUT | Update course | Required | Owner/Admin | Partial | Implemented, incomplete | Replace wholesale update, validation, state transitions |
+| `/instructor/course/update/:id` | PUT | Update course/status/modules | Required | Owner/Admin | Field allowlist, publication validation, status transition | Implemented, Phase 2 | Course approval remains admin workflow |
+| `/instructor/course/:id/modules` | GET/PUT | Read/write module and lesson structure | Required | Owner/Admin | Course ID; module array | Implemented, Phase 1/2 | Embedded course modules, legacy curriculum fallback |
 | `/instructor/course/:id` | DELETE | Delete course | Required | Owner/Admin | ID only | Implemented, incomplete | Prefer archive; block active dependencies |
 | `/media/upload` | POST | Upload a file | Required | Instructor/Admin | Multer only | Implemented, incomplete | Signed upload, MIME/size, cleanup |
 | `/media/bulk-upload` | POST | Upload multiple files | Required | Instructor/Admin | Array only | Implemented, incomplete | Validate count/types and partial failures |
@@ -51,9 +52,9 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/student/course/get` | GET | List published courses | No | Public | Partial filtering/sorting | Implemented, incomplete | Add publication guarantee, pagination/search |
-| `/student/course/get/details/:id` | GET | Public course detail | No | Public if published | ID only | Implemented, incomplete | Owner preview and published visibility |
-| `/student/course/purchase-info/:id/:studentId` | GET | Check enrollment | Required | Self/Admin | None | Implemented, incomplete | Remove studentId; use JWT identity |
+| `/student/course/get` | GET | List published courses | No | Public | Search/filter allowlist, offset pagination | Implemented, Phase 1/2 | Public projection only exposes free-preview lesson media |
+| `/student/course/get/details/:id` | GET | Public course detail | Optional bearer | Published; owner/admin preview; enrolled content | ObjectId | Implemented; public projections omit non-preview media/PII | Enrolled lesson URLs remain unsigned; see LMS-06 |
+| `/student/course/purchase-info/:id` | GET | Check enrollment | Required | Self from JWT | Course ObjectId | Implemented, Phase 1 | Canonical Enrollment read |
 
 ## Purchase APIs
 
@@ -66,8 +67,8 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/student/courses-bought/get/:studentId` | GET | List purchased courses | Required | Self/Admin | Student ID | Implemented, incomplete | Canonical Enrollment data |
-| `/student/course-progress/get/:userId/:courseId` | GET | Read progress | Required | Self/Admin; enrollment | IDs | Implemented, incomplete | Remove userId, add lesson progress |
+| `/student/courses-bought/get` | GET | List enrolled courses | Required | Self from JWT | None | Implemented, Phase 1 | Canonical Enrollment data |
+| `/student/course-progress/get/:courseId` | GET | Read progress | Required | Self from JWT; enrollment | Course ObjectId | Implemented, Phase 1/2 | Playback position persistence remains incomplete |
 | `/student/course-progress/mark-lecture-viewed` | POST | Mark lesson viewed | Required | Self enrolled | Partial | Implemented, incomplete | Resume position, completion rules |
 | `/student/course-progress/reset-progress` | POST | Reset progress | Required | Self enrolled | Partial | Implemented, incomplete | Confirm semantics and audit |
 
@@ -83,20 +84,45 @@ Use stable codes rather than embedding code logic in UI English strings.
 ## Learning APIs
 
 The `/api` route family includes reviews, assignments, quizzes,
-notifications, and analytics. These routes exist but require full workflow and
-frontend verification.
+notifications, and analytics. Assessment routes are now backed by canonical
+attempt records and course-owner/enrollment checks. Provider/database behavior
+still requires sandbox runtime verification.
 
-| Endpoint family | Purpose | Status | Required improvement |
-|---|---|---|---|
-| `/api/courses/:courseId/reviews` | Create/list course reviews | Implemented, partial | Enrollment verification, moderation, aggregate |
-| `/api/courses/:courseId/assignments` | Create/list assignments | Implemented, partial | Deadline, owner/UI, submissions |
-| `/api/assignments/:id/submissions` | Submit | Implemented, partial | Enrollment, file validation, attempt history |
-| `/api/assignments/:id/submissions/:studentId/grade` | Grade | Implemented, partial | Owner, score bounds, notification |
-| `/api/courses/:courseId/quizzes` | Create/list | Implemented, partial | Student answer filtering, UI, question types |
-| `/api/quizzes/:id/attempt` | Submit attempt | Implemented, partial | Enrollment, attempt limits, server time limit |
-| `/api/notifications` | List/read notifications | Implemented, partial | Event producers and frontend |
-| `/api/analytics/student` | Student summary | Implemented, partial | Canonical progress/enrollment |
-| `/api/analytics/instructor` | Instructor summary | Implemented, partial | Course owner and order confirmation |
+| Endpoint | Method | Purpose | Auth/authorization and validation | Status |
+|---|---|---|---|---|
+| `/api/courses/:courseId/assignments` | GET/POST | List assignments or create one | Bearer; student enrollment or owner/admin; validated fields | Implemented, Phase 2 |
+| `/api/assignments/:id` | PUT | Edit assignment policy/content | Bearer; course owner/admin; validated fields | Implemented, Phase 2 |
+| `/api/assignments/:id/files` | POST | Upload private resource/submission file | Bearer; owner/admin or enrolled student; MIME/size/role checks | Implemented; provider runtime unverified |
+| `/api/assignments/:id/files/:fileId/url` | GET | Get expiring private file URL | Bearer; enrolled student or course owner/admin; file ownership | Implemented; provider runtime unverified |
+| `/api/assignments/:id/submissions` | POST | Submit text/file; create a numbered attempt | Bearer student; enrollment, deadline, attempt/file-owner checks | Implemented, Phase 2 |
+| `/api/assignments/:id/submissions` | GET | Instructor submission inbox | Bearer instructor/admin; course ownership | Implemented, Phase 2 |
+| `/api/submissions/:submissionId/grade` | PATCH | Grade submission and notify student | Bearer instructor/admin; course ownership and score bounds | Implemented, Phase 2 |
+| `/api/courses/:courseId/quizzes` | GET/POST | List student-safe quizzes or create quiz | Bearer; enrollment for students, owner/admin for authoring | Implemented, Phase 2 |
+| `/api/quizzes/:id` | PUT | Edit quiz before its first attempt | Bearer instructor/admin; owner and input validation | Implemented, Phase 2 |
+| `/api/quizzes/:id/start` | POST | Start/resume timed attempt | Bearer student; enrollment, due date, attempt limit | Implemented, Phase 2 |
+| `/api/quizzes/:id/attempt` | POST | Submit answer indexes; server scores | Bearer student; own active attempt, completeness, timer | Implemented, Phase 2 |
+| `/api/quizzes/:id/attempts` | GET | Instructor attempt review | Bearer instructor/admin; course ownership | Implemented, Phase 2 |
+| `/api/quizzes/:id/release-results` | PATCH | Release instructor-held quiz results | Bearer instructor/admin; course ownership and instructor release policy | Implemented, Phase 2 |
+| `/api/courses/:courseId/analytics` | GET | Course enrollment/submission/quiz overview | Bearer instructor/admin; course ownership | Implemented, Phase 2 |
+| `/api/courses/:courseId/reviews` | GET/POST | Create/list course reviews | Bearer; enrollment for writes | Implemented, partial; moderation remains |
+| `/api/notifications` | GET | List current user's notifications | Bearer; self-scoped | Implemented, partial |
+| `/api/analytics/student` | GET | Student summary | Bearer student; JWT identity | Implemented, partial |
+| `/api/analytics/instructor` | GET | Instructor summary | Bearer instructor/admin | Implemented, partial |
+
+### Assessment response and error behavior
+
+Assessment success responses use `{ "success": true, "data": ... }`. Errors use
+`{ "success": false, "code": "...", "message": "...", "details": [...] }` where
+field details apply. Validation is `400`, missing/invalid auth `401`, wrong
+role/resource `403`, absent record `404`, conflicting state/attempt/deadline
+`409`, and unexpected provider/database failures are sanitized `500` responses.
+Correct quiz answer indexes are removed from student quiz projections; result
+scores follow `resultRelease`.
+
+Dynamic API responses are sent with `Cache-Control: no-store`, and Express ETags
+are disabled. Clients must receive the current JSON response instead of a
+conditional `304 Not Modified`, which Axios does not treat as a normal success
+response for authentication checks.
 
 ## Cross-Cutting Improvements
 

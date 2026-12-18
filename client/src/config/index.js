@@ -164,12 +164,23 @@ export const courseLandingInitialFormData = {
   image: "",
 };
 
-export const courseCurriculumInitialFormData = [
+export const courseModulesInitialFormData = [
   {
-    title: "",
-    videoUrl: "",
-    freePreview: false,
-    public_id: "",
+    title: "Module 1",
+    order: 0,
+    lessons: [
+      {
+        title: "",
+        type: "video",
+        videoUrl: "",
+        public_id: "",
+        content: "",
+        freePreview: false,
+        durationSeconds: 0,
+        resources: [],
+        order: 0,
+      },
+    ],
   },
 ];
 
