@@ -15,6 +15,12 @@ import StudentCoursesPage from "./pages/student/student-courses";
 import StudentViewCourseProgressPage from "./pages/student/course-progress";
 import AdminPage from "./pages/admin";
 import CourseAssessmentsPage from "./pages/course-assessments";
+import InstructorAnalyticsPage from "./pages/instructor/analytics";
+import AdminAnalyticsPage from "./pages/admin/analytics";
+import StudentAnalyticsPage from "./pages/student/analytics";
+import StudentCertificatesPage from "./pages/student/certificates";
+import CertificateViewPage from "./pages/student/certificates/view";
+import CertificateVerificationPage from "./pages/certificate-verification";
 
 function App() {
   const { auth } = useContext(AuthContext);
@@ -72,6 +78,16 @@ function App() {
         }
       />
       <Route
+        path="/instructor/analytics"
+        element={
+          <RouteGuard
+            element={<InstructorAnalyticsPage />}
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+          />
+        }
+      />
+      <Route
         path="/admin"
         element={
           <RouteGuard
@@ -81,6 +97,19 @@ function App() {
           />
         }
       />
+      <Route
+        path="/admin/analytics"
+        element={
+          <RouteGuard
+            element={<AdminAnalyticsPage />}
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+          />
+        }
+      />
+      {/* Public verification must remain accessible without authentication. */}
+      <Route path="/verify-certificate" element={<CertificateVerificationPage />} />
+      <Route path="/verify-certificate/:verificationId" element={<CertificateVerificationPage />} />
       <Route
         path="/"
         element={
@@ -105,6 +134,9 @@ function App() {
           element={<StudentViewCourseProgressPage />}
         />
         <Route path="course/:id/assessments" element={<CourseAssessmentsPage />} />
+        <Route path="analytics" element={<StudentAnalyticsPage />} />
+        <Route path="certificates" element={<StudentCertificatesPage />} />
+        <Route path="certificates/:certificateId" element={<CertificateViewPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

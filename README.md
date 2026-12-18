@@ -14,6 +14,7 @@
 - Media upload (images/videos) to Cloudinary.
 - Assignment and quiz authoring, deadlines, grading, feedback, and instructor inbox.
 - Course discussions with students and notification events on new activity.
+- Canonical analytics for owned courses: unique enrollments, confirmed revenue, completion, engagement, grade distribution, and submission backlog.
 
 ### Student
 - Browse, search, filter, and sort published courses.
@@ -22,6 +23,8 @@
 - Course details with free previews, ratings, reviews, and report action.
 - Async course Q&A discussions (no WebSockets or live chat).
 - Assignments, quizzes, graded results, and a notification center (list, unread count, mark read).
+- Private learning analytics: enrolled/in-progress/completed counts, recent activity, continue-learning, assessment and deadline overview.
+- Completion certificates issued once per enrollment with a private printable view and minimal public verification page.
 
 ### Admin & Moderation
 - Server-aggregated dashboard: users, courses, orders, revenue, pending moderation, reported reviews.
@@ -32,6 +35,7 @@
 - Enrollment management using the canonical `Enrollment` model.
 - Review and discussion moderation with hidden/rejected/report states.
 - Audit log of role, status, verification, category, enrollment, course, and review actions.
+- Canonical platform analytics with bounded UTC date ranges, role/status counts, revenue/completion summaries, and consistent daily trends.
 
 ### Notifications
 - Complete notification model: user, title, message, type, read state, link, source, timestamp.
@@ -238,8 +242,7 @@ Set `VITE_API_URL` in `client/.env` if the API is not at `http://localhost:5000`
 - Semantic course search and recommendations.
 
 ### Also planned
-- Completion certificates with public verification.
-- Instructor analytics and payout workflows.
+- Instructor payout workflows.
 - Coupons and discounts.
 - Password reset, rate limiting, and account lockout.
 - MongoDB-backed integration/E2E tests and protected/signed media delivery.
