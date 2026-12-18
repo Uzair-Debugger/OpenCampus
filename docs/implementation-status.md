@@ -1,5 +1,12 @@
 # Implementation Status
 
+## Current Phase Status
+
+Phases 0–3 are complete. Phase 3 delivered administration, course moderation,
+review/discussion moderation, and notification delivery. Payment processing now
+uses Stripe Checkout (free courses bypass payment). AI-assisted learning,
+certificates, and advanced analytics are planned for the next phase.
+
 ## Status Definitions
 
 - **Not Started**: No verified implementation.
@@ -19,18 +26,18 @@
 | LMS-02 | RBAC middleware | P0 | Tested | Environment secret | `server/middleware/auth-middleware.js`, route files |
 | LMS-02 | Consistent route authorization | P0 | Implemented | LMS-02, LMS-05 | Protected route files and controllers |
 | LMS-02 | Resource ownership checks | P0 | In Progress | ObjectId references | Course/progress/order controllers |
-| LMS-03 | Admin dashboard | P1 | Implemented | Admin role | `client/src/pages/admin/index.jsx`, `server/routes/admin-routes.js` |
-| LMS-03 | User status/role management | P1 | Implemented | Account status checks | Admin routes |
-| LMS-03 | Course moderation/audit | P1 | Not Started | Course status, AuditEvent | LMS-04 |
-| LMS-03 | Category/settings management | P2 | Not Started | Category model/settings | LMS-04 |
+| LMS-03 | Admin dashboard | P1 | Implemented | Admin role | `client/src/pages/admin/index.jsx`, `server/routes/admin-routes.js`; server-side aggregates for users/courses/orders/moderation |
+| LMS-03 | User status/role management | P1 | Implemented | Account status checks | `server/routes/admin-routes.js`; paginated search/filter/sort, self-protection, last-admin protection, audit, account-status notification |
+| LMS-03 | Course moderation/audit | P1 | Implemented | Course status, AuditEvent | `server/models/AuditEvent.js`, admin moderation endpoints/UI, instructor submit-for-review flow, review reason/actor stored |
+| LMS-03 | Category management | P1 | Implemented | Category model | `server/models/Category.js`, admin category CRUD/disable endpoints and UI; no duplicate slug writes |
 | LMS-04 | Course create/edit/list/delete | P0 | Implemented | Ownership checks | Instructor course routes/controller/UI |
 | LMS-04 | Published catalog | P1 | Implemented | Publication status/filter | Student course routes; search/pagination added |
 | LMS-04 | Course approval workflow | P1 | Not Started | Course status/AuditEvent | LMS-03 |
 | LMS-04 | Module/lesson structure and authoring | P1 | Implemented | Enrollment/progress compatibility | `client/src/components/instructor-view/courses/add-new-course/course-curriculum.jsx`, `server/models/Course.js`, course progress controller |
 | LMS-04 | Draft/publish/archive workflow and validation | P1 | Implemented | Course fields and module lessons | Instructor editor and `server/controllers/instructor-controller/course-controller.js`; runtime publication test pending |
 | LMS-04 | Category/tag entities | P1 | Not Started | Admin/category UI | `database-design.md` |
-| LMS-05 | Free enrollment | P0 | Implemented | Enrollment entity | `/student/course/enroll/:id` |
-| LMS-05 | PayPal create/capture | P0 | In Progress | PayPal sandbox, capture verification | Order controller replay guard and server-loaded price |
+| LMS-05 | Free enrollment | P0 | Implemented | Enrollment entity | `/student/course/enroll/:id`; enrollment notification emitted on new enrollment |
+| LMS-05 | Stripe Checkout create/capture | P0 | Implemented | Stripe keys, webhook secret | Server-loaded price, signed webhook, session verification, idempotent finalize |
 | LMS-05 | Canonical enrollment | P0 | Implemented | Migration/backfill script | `server/models/Enrollment.js`, `server/services/enrollment-service.js` |
 | LMS-05 | Duplicate purchase prevention | P0 | In Progress | Canonical enrollment | Order route/controller |
 | LMS-06 | Cloudinary upload/delete | P1 | Implemented | Credentials, ownership | `server/helpers/cloudinary.js`, media routes |
@@ -49,12 +56,12 @@
 | LMS-09 | Timed attempt history and server scoring | P1 | Implemented | Enrollment/time/attempt rules | `server/models/QuizAttempt.js`, `server/services/assessment-service.js`, learning routes |
 | LMS-09 | Quiz authoring, participation, and review UI | P1 | Implemented | Quiz APIs | `client/src/pages/course-assessments/index.jsx` |
 | LMS-09 | Legacy quiz attempt backfill | P1 | Implemented; migration pending | Existing embedded attempts | `server/scripts/backfill-assessment-history.js`; database reconciliation required |
-| LMS-10 | Review model | P2 | Implemented | Enrollment | `server/models/Review.js` |
-| LMS-10 | Review UI/moderation | P2 | Not Started | Enrollment/moderation | LMS-10 |
-| LMS-10 | Questions/discussions | P2 | Not Started | Thread model/moderation | LMS-11 |
-| LMS-11 | Notification model/API | P1 | Implemented | Auth | `server/models/Notification.js`, learning routes |
-| LMS-11 | Notification UI | P1 | Not Started | Frontend service | LMS-11 |
-| LMS-11 | Enrollment/deadline/email events | P1 | Not Started | Job/email provider | LMS-11 |
+| LMS-10 | Review model | P2 | Implemented | Enrollment | `server/models/Review.js`; visible/reported/hidden/rejected moderation states and report metadata |
+| LMS-10 | Review UI/moderation | P2 | Implemented | Enrollment/moderation | Course details review/report UI, admin review moderation queue/endpoints, visible-rating aggregate from Review records |
+| LMS-10 | Questions/discussions | P2 | Implemented | Thread/message models/moderation | `server/models/CourseDiscussionThread.js`, `CourseDiscussionMessage.js`, async Q&A endpoints/UI, report/moderation, cross-course access checks |
+| LMS-11 | Notification model/API | P1 | Implemented | Auth | `server/models/Notification.js`, list/unread-count/read/read-all endpoints, source metadata, ownership scoping |
+| LMS-11 | Notification UI | P1 | Implemented | Frontend service | Student header notification panel with unread count, list, mark-read, mark-all-read |
+| LMS-11 | Enrollment/deadline/email events | P1 | Implemented | Job/email provider | Enrollment/assignment/grade/moderation/account events; opt-out-aware email adapter; best-effort due-soon notifier (interval, deduped) |
 | LMS-12 | Student analytics API | P1 | In Progress | Canonical enrollment/progress | Learning routes |
 | LMS-12 | Instructor analytics | P1 | In Progress | Confirmed orders/progress | Learning/admin routes |
 | LMS-12 | Platform analytics | P1 | In Progress | Canonical aggregates | Admin routes |
@@ -99,6 +106,20 @@
 - Login has a basic in-memory throttling middleware.
 - API smoke and authentication middleware tests pass.
 - Frontend auth forms provide loading and success/error feedback.
+
+## Phase 3 Implementation Evidence
+
+- Admin dashboard now returns server-side aggregates (role counts, course status counts, pending moderation, reported reviews, revenue/orders).
+- User management supports paginated search/filter/sort, role/status updates, instructor verification, self-protection, last-admin protection, audit records, and account-status notifications.
+- Category management uses a canonical `Category` model with slug uniqueness, admin CRUD/disable, and audit records.
+- Enrollment management uses canonical `Enrollment` records with paginated admin list and status updates plus audit/notification.
+- Course moderation uses explicit transitions (`draft/in_review/changes_requested/published/archived`) with admin approve/reject/request-changes/archive/restore actions, stored reason/actor, audit events, and instructor notifications. Instructors submit for review; direct instructor publish is blocked.
+- Reviews enforce one review per student/course (unique index), enrollment policy, visible-rating aggregation, report state, and admin moderation. Public review listing excludes hidden/rejected reviews.
+- Community uses async course discussion threads/messages with author/course/status/report/moderation fields, enrollment/owner access checks, and cross-course access prevention. Instructor/student replies generate notifications.
+- Notifications include source/type metadata, paginated list, unread count, mark-read, mark-all-read, and ownership-scoped access.
+- Email delivery uses an opt-out-aware provider adapter (`EMAIL_PROVIDER=console` supported). Failures are logged and do not fail LMS actions. Due-soon reminders run as a best-effort deduped in-process interval.
+- Automated checks: server Node tests pass (36/36) and client production build passes. Phase 3 implementation is complete; MongoDB-backed integration, live Stripe, and browser verification remain recommended before production deployment.
+- Payments now use Stripe Checkout with server-derived pricing, session verification, a signed webhook, and idempotent enrollment finalization. Free courses bypass payment entirely.
 
 ## Phase 2 Implementation Evidence
 

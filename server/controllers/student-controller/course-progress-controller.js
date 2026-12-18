@@ -113,16 +113,28 @@ const getCurrentCourseProgress = async (req, res) => {
     const { courseId } = req.params;
     const userId = req.user._id;
 
+    const course = await Course.findById(courseId);
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        code: "NOT_FOUND",
+        message: "Course not found",
+      });
+    }
+
+    // Build the lesson list once so every response branch returns a usable curriculum.
+    // The previous code referenced `courseDetails` in the no-progress branch before its
+    // declaration (TDZ ReferenceError) and called an undefined `getCourseLessons()`.
+    const courseDetails = course.toObject();
+    courseDetails.curriculum = flattenCourseLessons(course);
+
     const enrollment = await Enrollment.findOne({
       userId,
       courseId,
       status: { $in: ["active", "completed"] },
     });
-    const isCurrentCoursePurchasedByCurrentUserOrNot = Boolean(enrollment);
 
-    if (!isCurrentCoursePurchasedByCurrentUserOrNot) {
-      const courseDetails = course.toObject();
-      courseDetails.curriculum = flattenCourseLessons(course);
+    if (!enrollment) {
       return res.status(200).json({
         success: true,
         data: {
@@ -132,24 +144,10 @@ const getCurrentCourseProgress = async (req, res) => {
       });
     }
 
-    const currentUserCourseProgress = await CourseProgress.findOne({
-      userId,
-      courseId,
-    });
+    const currentUserCourseProgress = await CourseProgress.findOne({ userId, courseId });
     const lessonProgress = await LessonProgress.find({ enrollmentId: enrollment._id }).sort({ updatedAt: 1 });
 
-    if (
-      !currentUserCourseProgress ||
-      currentUserCourseProgress?.lecturesProgress?.length === 0
-    ) {
-      const course = await Course.findById(courseId);
-      if (!course) {
-        return res.status(404).json({
-          success: false,
-          message: "Course not found",
-        });
-      }
-
+    if (!currentUserCourseProgress || currentUserCourseProgress.lecturesProgress?.length === 0) {
       return res.status(200).json({
         success: true,
         message: "No progress found, you can start watching the course",
@@ -162,11 +160,7 @@ const getCurrentCourseProgress = async (req, res) => {
       });
     }
 
-    const course = await Course.findById(courseId);
-    const courseDetails = course.toObject();
-    courseDetails.curriculum = getCourseLessons(course);
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       data: {
         courseDetails,
@@ -178,8 +172,8 @@ const getCurrentCourseProgress = async (req, res) => {
       },
     });
   } catch (error) {
-    console.log(error);
-    res.status(500).json({
+    console.error(JSON.stringify({ level: "error", event: "course_progress_fetch_failed", message: error.message }));
+    return res.status(500).json({
       success: false,
       message: "Some error occured!",
     });

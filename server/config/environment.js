@@ -3,7 +3,7 @@ const NODE_ENV = process.env.NODE_ENV || "development";
 function validateEnvironment() {
   const required = ["MONGO_URI", "JWT_SECRET", "CLIENT_URL"];
   if (NODE_ENV === "production") {
-    required.push("PAYPAL_CLIENT_ID", "PAYPAL_SECRET_ID", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET");
+    required.push("STRIPE_SECRET_KEY", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET");
   }
 
   const missing = required.filter((name) => !process.env[name]?.trim());

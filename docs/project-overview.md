@@ -29,7 +29,7 @@ full-stack engineering portfolio project.
 - JSON Web Tokens
 - Multer
 - Cloudinary
-- PayPal REST SDK
+- Stripe Node SDK (Checkout + webhooks)
 - dotenv
 - CORS
 
@@ -43,7 +43,7 @@ Verified or partially implemented:
 - Instructor course creation, edit, list, detail, and delete routes.
 - Student catalog filtering and sorting.
 - Course details and free-preview UI.
-- PayPal order creation/capture workflow.
+- Stripe Checkout order creation/capture with webhook finalization.
 - Purchased-course list.
 - Basic lecture progress marking and reset.
 - Cloudinary upload/delete routes.
@@ -55,17 +55,17 @@ Verified or partially implemented:
 
 | Role | Purpose | Current UI/Backend State |
 |---|---|---|
-| Guest | Browse published catalog and preview allowed content | Catalog and auth routes; server publication checks need completion |
-| Student | Discover, enroll, learn, submit, review | Main student routes and basic progress; substantial workflows incomplete |
-| Instructor | Create/manage courses and assessments | Dashboard and course editor; grading/results UI incomplete |
-| Admin | Moderate users, courses, and platform | Partial dashboard and user management |
+| Guest | Browse published catalog and preview allowed content | Published catalog and free-preview rules enforced server-side |
+| Student | Discover, enroll, learn, submit, review, discuss, get notified | Enrollment, progress, assessments, reviews, discussions, notification center |
+| Instructor | Create/manage courses and assessments | Course editor, modules, assignments, quizzes, grading, submit-for-review |
+| Admin | Moderate users, courses, reviews, and platform | Dashboard, user/category/enrollment management, moderation queue, audit log |
 
 ## Major Modules
 
 - Authentication and account management.
 - Instructor course management.
 - Student catalog and course details.
-- PayPal order/capture.
+- Stripe Checkout order/capture.
 - Purchases and course progress.
 - Cloudinary media upload.
 - Admin platform management.
@@ -80,7 +80,7 @@ flowchart LR
     Axios --> Express[Express API]
     Express --> Mongo[(MongoDB)]
     Express --> Cloudinary
-    Express --> PayPal
+    Express --> Stripe
 ```
 
 React Context is used for auth and feature state. Express routes/controllers
