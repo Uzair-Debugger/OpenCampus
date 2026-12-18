@@ -126,7 +126,9 @@ when job retries, scheduling, or worker scaling are required.
 **Consequences**
 
 - Lower initial complexity.
-- Email and certificate reliability require later worker infrastructure.
+- Email and certificate reliability require later worker infrastructure. Phase 4
+  certificates remain synchronous HTML/printable credentials; no PDF queue or
+  Redis worker was added because current volume does not justify it.
 
 ## ADR-006: AI Must Use Server-Side Provider Adapters
 
@@ -285,3 +287,47 @@ Phase 3 requires admin control, course moderation, review/community moderation, 
 - Moderation and admin actions are traceable and reversible through explicit states.
 - Email/notification delivery is resilient but still needs real provider integration tests.
 - The in-process notifier is best-effort; multi-instance deployments should move it to a shared scheduler/worker later.
+
+## ADR-012: Derive Analytics From Canonical Records and Minimize Public Verification
+
+**Status:** Accepted (Phase 4 implemented)
+
+**Context**
+
+Embedded `Course.students` arrays and legacy progress documents cannot be trusted
+as the source of truth after canonical enrollment/payment migration. Certificate
+verification is public, while submissions, grades, and learner identity are
+private.
+
+**Decision**
+
+- Derive all analytics from `Enrollment`, confirmed `Order`, `LessonProgress`,
+  `Submission`, `QuizAttempt`, `Course`, and `Notification` records.
+- Interpret date-only range inputs in UTC, include the full end day, bound the
+  range to 366 days, and paginate list responses.
+- Define an active learner as a distinct user with a canonical enrollment,
+  lesson-progress update, submitted assignment, or submitted quiz event in the
+  requested range. Match funnel starts to the specific enrollment's progress.
+- Scope student data by JWT identity and instructor/admin course aggregates by
+  owned `Course.instructorId`; never accept a client-supplied user or course list
+  as authority.
+- Issue one immutable `Certificate` per canonical enrollment only after all
+  canonical lessons and assessments pass.
+- Expose only verification ID, validity, course title snapshot, issue date, and
+  template version from the public verification endpoint.
+- Deliver certificates as printable HTML; defer PDF generation to a queue until
+  volume or delivery requirements justify it.
+
+**Alternatives**
+
+- Sum `Course.students` and legacy `CourseProgress` records.
+- Accept `userId`/`courseId` filters from the client for private analytics.
+- Return certificate evidence or user identity from the public verifier.
+- Add a PDF worker in Phase 4.
+
+**Consequences**
+
+- Dashboard metrics reconcile to canonical database records.
+- A certificate is immutable after issue; only revocation status may change.
+- Public verification cannot disclose private learner details.
+- Very large date ranges and list responses are rejected or bounded.

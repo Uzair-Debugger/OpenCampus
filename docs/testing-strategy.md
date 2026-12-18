@@ -10,7 +10,10 @@
 - Payment amount and currency calculations.
 - Quiz scoring.
 - Grade boundaries.
-- Certificate eligibility.
+- Certificate eligibility and duplicate issuance.
+- Canonical analytics date ranges, pagination, revenue reconciliation, and UTC trends.
+- Enrollment-bound completion funnels and distinct active-learner event counting.
+- Public certificate verification projection.
 - Search/filter helpers.
 
 ### Integration
@@ -41,6 +44,8 @@ Use Vitest/React Testing Library or an equivalent modern React stack. Test:
 - Payment/create order UI.
 - Progress/lesson selection.
 - Assignment and quiz forms.
+- Phase 4 loading/error/empty states for student, instructor, and platform analytics.
+- Private certificate list/view and public verification form/result states.
 
 ### End-to-End
 
@@ -94,6 +99,11 @@ separate browser contexts.
 | Own progress | Deny | Allow | N/A | N/A | Audit only |
 | Submission grade | Deny | Deny | Own course only | Deny | Allow |
 | Role/status update | Deny | Deny | Deny | Deny | Allow |
+| Student analytics | Deny | Own only | N/A | N/A | Audit only |
+| Course/instructor analytics | Deny | Deny | Own courses only | Deny | Allow |
+| Platform analytics | Deny | Deny | Deny | Deny | Allow |
+| Own certificate detail | Deny | Allow | N/A | N/A | Audit only |
+| Public certificate verification | Allow (minimal metadata only) | Allow | Allow | Allow | Allow |
 
 ## Provider Test Strategy
 
@@ -124,10 +134,17 @@ Run:
 
 ## Current Test Status
 
-- Backend Node tests cover authentication/authorization middleware, assessment
-  service validation/scoring/result privacy, Mongoose schema/index validation,
-  and unauthenticated assessment endpoint rejection.
-- Frontend tests: absent.
+- Backend Node tests (67 passing) cover authentication/authorization middleware,
+  assessment service validation/scoring/result privacy, Mongoose schema/index
+  validation, and unauthenticated assessment endpoint rejection.
+- Phase 4 automated tests cover UTC date-only ranges, inclusive end-of-day
+  boundaries, bounded pagination, revenue reconciliation, owned-course order
+  scoping, enrollment-bound funnel counts, active-learner range boundaries,
+  consistent trend/grade definitions, student/instructor/admin
+  metric authorization, certificate eligibility edge cases, duplicate issuance,
+  certificate immutability indexes, and minimal public verification privacy.
+- Frontend tests: absent; the Phase 4 production build passes, while browser
+  review remains pending.
 - MongoDB-backed API integration tests: absent; no isolated database runner or
   fixture setup is currently installed.
 - E2E tests: absent.

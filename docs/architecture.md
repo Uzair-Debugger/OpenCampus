@@ -270,8 +270,25 @@ Create canonical models for:
 - `AuditEvent`
 - `Category`
 
-The new names are recommended boundaries and should not be assumed to exist
-until implemented.
+`Certificate` and the canonical entities described in the implementation
+evidence below are implemented. The remaining names are recommended boundaries
+and should not be assumed to exist until implemented.
+
+### Phase 4 Analytics and Certificate Boundaries
+
+- Analytics read `Enrollment`, confirmed `Order`, `LessonProgress`, `Submission`,
+  `QuizAttempt`, `Course`, and `Notification`; `Course.students` is not a
+  canonical metric source.
+- A started funnel stage is tied to the same `Enrollment` as its
+  `LessonProgress`, preventing course-level activity from inflating learner
+  counts.
+- Active learners are distinct users with an enrollment, progress update,
+  submitted assignment, or submitted quiz event in the requested UTC range.
+- Student analytics is JWT-self-scoped; instructor analytics is scoped by
+  `Course.instructorId`; platform aggregates are admin-only.
+- Certificates are private to the issuing student except for a public
+  verification projection containing only verification ID, validity, course
+  title snapshot, issue date, and template version. Issue-time data is immutable.
 
 ### Remove Duplicate Sources of Truth
 
