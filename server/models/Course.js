@@ -59,7 +59,7 @@ const CourseSchema = new mongoose.Schema({
     reviewedAt: Date,
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     reviewReason: { type: String, trim: true, maxlength: 2000, default: "" },
-    action: { type: String, enum: ["", "submitted", "approved", "rejected", "changes_requested", "archived", "published"], default: "" },
+    action: { type: String, enum: ["", "approve", "submitted", "approved", "rejected", "changes_requested", "archived", "published"], default: "" },
   },
 }, { timestamps: true });
 
