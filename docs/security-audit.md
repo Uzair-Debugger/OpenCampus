@@ -144,6 +144,16 @@ Required controls:
 
 The frontend is not the security boundary. Every API must enforce these rules.
 
+## Phase 3 Security Evidence
+
+- Admin user management enforces allowlisted roles, last-active-admin protection, and self-disable/self-demote protection. Role/status/verification changes create AuditEvent records.
+- Course moderation uses explicit server-side transitions. Admin moderation actions store actor/reason/timestamp and emit notifications; instructors cannot directly publish.
+- Review creation requires authenticated student identity and canonical enrollment; one review per course/student is enforced by unique index and conflict handling. Reported/rejected reviews are moderation-controlled; public listing returns visible reviews.
+- Discussion endpoints require authenticated access and verify course owner/enrollment before reads/writes/reports; thread/message course IDs are checked to prevent cross-course access.
+- Notifications are always queried/mutated by req.user._id; mark-read updates only the owner record.
+- Email delivery is opt-out-aware (emailNotificationsEnabled) and uses a provider adapter boundary. Delivery failures are caught/logged and do not fail core LMS actions.
+- Remaining verification: MongoDB-backed integration tests for admin/audit/review/discussion/notification ownership and real SMTP/provider behavior.
+
 ## Recommended Security Middleware
 
 - `authenticate`

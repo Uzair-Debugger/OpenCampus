@@ -16,6 +16,8 @@ const Enrollment = require("../models/Enrollment");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
 const CourseProgress = require("../models/CourseProgress");
+const CourseDiscussionThread = require("../models/CourseDiscussionThread");
+const CourseDiscussionMessage = require("../models/CourseDiscussionMessage");
 const StudentCourses = require("../models/StudentCourses");
 const { validateObjectIdParam } = require("../middleware/validation");
 const { errorResponse } = require("../middleware/http-middleware");
@@ -32,6 +34,7 @@ const {
   sanitizeQuizForStudent,
   isAllowedAssignmentFile,
 } = require("../services/assessment-service");
+const { createNotification, notifyUsers } = require("../services/notification-service");
 const router = express.Router();
 
 router.use(authenticate);
@@ -60,31 +63,70 @@ const safeFileName = (name) =>
 
 router.post("/courses/:courseId/reviews", validateObjectIdParam("courseId"), authorize("student"), async (req, res, next) => {
   try {
-    if (!(await ensureEnrolled(req.user._id, req.params.courseId))) {
-      return res.status(403).json({ success: false, message: "Enroll before reviewing this course" });
+    const enrollment = await Enrollment.findOne({ userId: req.user._id, courseId: req.params.courseId, status: { $in: ["active", "completed"] } });
+    if (!enrollment) {
+      return res.status(403).json({ success: false, code: "ENROLLMENT_REQUIRED", message: "Enroll before reviewing this course" });
     }
-    if (!req.body.rating || req.body.rating < 1 || req.body.rating > 5) {
-      return res.status(400).json({ success: false, message: "Rating must be between 1 and 5" });
+    const rating = Number(req.body.rating);
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ success: false, code: "VALIDATION_ERROR", message: "Rating must be between 1 and 5" });
     }
-    const review = await Review.findOneAndUpdate(
-      { courseId: req.params.courseId, studentId: req.user._id },
-      { rating: req.body.rating, comment: req.body.comment || "" },
-      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
-    );
+    const comment = typeof req.body.comment === "string" ? req.body.comment.trim() : "";
+    if (comment.length > 2000) return res.status(400).json({ success: false, code: "VALIDATION_ERROR", message: "Comment is too long" });
+
+    const existing = await Review.findOne({ courseId: req.params.courseId, studentId: req.user._id });
+    if (existing) {
+      if (existing.status === "rejected") {
+        return res.status(403).json({ success: false, code: "REVIEW_REJECTED", message: "This review cannot be edited" });
+      }
+      existing.rating = rating;
+      existing.comment = comment;
+      await existing.save();
+      return res.json({ success: true, data: existing });
+    }
+
+    const review = await Review.create({ courseId: req.params.courseId, studentId: req.user._id, rating, comment, status: "visible" });
     res.status(201).json({ success: true, data: review });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(409).json({ success: false, code: "REVIEW_EXISTS", message: "You have already reviewed this course" });
+    next(error);
+  }
+});
+
+router.post("/courses/:courseId/reviews/:reviewId/report", validateObjectIdParam("courseId"), validateObjectIdParam("reviewId"), async (req, res, next) => {
+  try {
+    if (!await ensureEnrolled(req.user._id, req.params.courseId) && req.user.role !== "admin") {
+      return res.status(403).json({ success: false, code: "FORBIDDEN", message: "Course access required" });
+    }
+    const review = await Review.findOne({ _id: req.params.reviewId, courseId: req.params.courseId });
+    if (!review) return res.status(404).json({ success: false, code: "NOT_FOUND", message: "Review not found" });
+    if (String(review.studentId) === String(req.user._id)) {
+      return res.status(400).json({ success: false, code: "VALIDATION_ERROR", message: "You cannot report your own review" });
+    }
+    const reason = String(req.body.reason || "").trim();
+    if (reason.length < 3 || reason.length > 500) return res.status(400).json({ success: false, code: "VALIDATION_ERROR", message: "A report reason is required" });
+    review.status = "reported";
+    review.reportReason = reason;
+    review.reportedBy = req.user._id;
+    review.reportedAt = new Date();
+    await review.save();
+    res.json({ success: true, data: { _id: review._id, status: review.status } });
   } catch (error) { next(error); }
 });
 
 router.get("/courses/:courseId/reviews", validateObjectIdParam("courseId"), async (req, res, next) => {
   try {
+    const courseObjectId = new mongoose.Types.ObjectId(req.params.courseId);
     const [reviews, summary] = await Promise.all([
-      Review.find({ courseId: req.params.courseId }).populate("studentId", "userName").sort({ createdAt: -1 }),
+      Review.find({ courseId: req.params.courseId, status: "visible" })
+        .select("courseId studentId rating comment status createdAt updatedAt")
+        .populate("studentId", "userName").sort({ createdAt: -1 }),
       Review.aggregate([
-        { $match: { courseId: new (require("mongoose").Types.ObjectId)(req.params.courseId) } },
-        { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } }
+        { $match: { courseId: courseObjectId, status: "visible" } },
+        { $group: { _id: "$courseId", average: { $avg: "$rating" }, count: { $sum: 1 } } }
       ])
     ]);
-    res.json({ success: true, data: { reviews, summary: summary[0] || { average: 0, count: 0 } } });
+    res.json({ success: true, data: { reviews, summary: summary[0] ? { average: summary[0].average, count: summary[0].count } : { average: 0, count: 0 } } });
   } catch (error) { next(error); }
 });
 
@@ -139,6 +181,21 @@ router.post("/courses/:courseId/assignments", validateObjectIdParam("courseId"),
       allowResubmissions: req.body.allowResubmissions === true,
       maxAttempts: req.body.allowResubmissions === true ? Number(req.body.maxAttempts || 2) : 1,
     });
+    try {
+      const enrolled = await Enrollment.find({ courseId: req.params.courseId, status: { $in: ["active", "completed"] } }).select("userId");
+      await notifyUsers(enrolled.map((e) => e.userId), {
+        title: "New assignment posted",
+        message: `A new assignment was posted: ${assignment.title}.`,
+        type: "info",
+        link: `/course/${req.params.courseId}/assessments`,
+        sourceType: "assignment",
+        sourceId: assignment._id,
+        metadata: { courseId: String(req.params.courseId) },
+        email: { subject: "New assignment posted", text: `A new assignment was posted: ${assignment.title}.` },
+      });
+    } catch (notifyError) {
+      console.error(JSON.stringify({ level: "error", event: "assignment_notification_failed", message: notifyError.message }));
+    }
     res.status(201).json({ success: true, data: assignment });
   } catch (error) { next(error); }
 });
@@ -315,12 +372,16 @@ router.patch("/submissions/:submissionId/grade", validateObjectIdParam("submissi
     submission.gradedAt = new Date();
     submission.status = "graded";
     await submission.save();
-    await Notification.create({
+    await createNotification({
       userId: submission.studentId,
       title: "Assignment graded",
       message: `${assignment.title}: ${submission.score}/${assignment.maxScore}`,
       type: "success",
       link: `/course/${assignment.courseId}/assessments`,
+      sourceType: "submission",
+      sourceId: submission._id,
+      metadata: { assignmentId: String(assignment._id), courseId: String(assignment.courseId) },
+      email: { subject: "Assignment graded", text: `${assignment.title}: ${submission.score}/${assignment.maxScore}.` },
     });
     res.json({ success: true, data: submission });
   } catch (error) { next(error); }
@@ -488,16 +549,42 @@ router.post("/quizzes/:id/attempt", validateObjectIdParam("id"), authorize("stud
 
 router.get("/notifications", async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ userId: req.user._id }).sort({ createdAt: -1 }).limit(50);
-    res.json({ success: true, data: notifications });
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit || 20)));
+    const filter = { userId: req.user._id };
+    if (req.query.unread === "true") filter.readAt = { $exists: false };
+    const [items, total, unreadCount] = await Promise.all([
+      Notification.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Notification.countDocuments(filter),
+      Notification.countDocuments({ userId: req.user._id, readAt: { $exists: false } }),
+    ]);
+    res.json({ success: true, data: { items, page, total, pages: Math.ceil(total / limit), unreadCount } });
+  } catch (error) { next(error); }
+});
+
+router.get("/notifications/unread-count", async (req, res, next) => {
+  try {
+    const unreadCount = await Notification.countDocuments({ userId: req.user._id, readAt: { $exists: false } });
+    res.json({ success: true, data: { unreadCount } });
   } catch (error) { next(error); }
 });
 
 router.patch("/notifications/:id/read", validateObjectIdParam("id"), async (req, res, next) => {
   try {
-    const notification = await Notification.findOneAndUpdate({ _id: req.params.id, userId: req.user._id }, { readAt: new Date() }, { new: true });
-    if (!notification) return res.status(404).json({ success: false, message: "Notification not found" });
+    const notification = await Notification.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { $set: { readAt: new Date() } },
+      { new: true }
+    );
+    if (!notification) return res.status(404).json({ success: false, code: "NOT_FOUND", message: "Notification not found" });
     res.json({ success: true, data: notification });
+  } catch (error) { next(error); }
+});
+
+router.post("/notifications/read-all", async (req, res, next) => {
+  try {
+    const result = await Notification.updateMany({ userId: req.user._id, readAt: { $exists: false } }, { $set: { readAt: new Date() } });
+    res.json({ success: true, data: { updated: result.modifiedCount || 0 } });
   } catch (error) { next(error); }
 });
 
@@ -552,6 +639,155 @@ router.get("/courses/:courseId/analytics", validateObjectIdParam("courseId"), au
         })),
       },
     });
+  } catch (error) { next(error); }
+});
+
+
+async function canAccessCourseDiscussion(user, courseId) {
+  const course = await Course.findById(courseId).select("instructorId title");
+  if (!course) return { ok: false, status: 404, code: "NOT_FOUND", message: "Course not found" };
+  const owner = isCourseOwner(user, course);
+  const enrolled = await ensureEnrolled(user._id, courseId);
+  if (!owner && !enrolled) return { ok: false, status: 403, code: "FORBIDDEN", message: "Course access required" };
+  return { ok: true, course, owner, enrolled: Boolean(enrolled) };
+}
+
+router.get("/courses/:courseId/discussions", validateObjectIdParam("courseId"), async (req, res, next) => {
+  try {
+    const access = await canAccessCourseDiscussion(req.user, req.params.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    const threads = await CourseDiscussionThread.find({ courseId: req.params.courseId, status: { $ne: "hidden" } })
+      .sort({ isPinned: -1, lastActivityAt: -1 })
+      .limit(100)
+      .populate("authorId", "userName role")
+      .lean();
+    res.json({ success: true, data: threads });
+  } catch (error) { next(error); }
+});
+
+router.post("/courses/:courseId/discussions", validateObjectIdParam("courseId"), async (req, res, next) => {
+  try {
+    const access = await canAccessCourseDiscussion(req.user, req.params.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    const title = String(req.body.title || "").trim();
+    const body = String(req.body.body || "").trim();
+    if (title.length < 3 || title.length > 160) return errorResponse(res, 400, "VALIDATION_ERROR", "Thread title must be 3-160 characters");
+    if (!body || body.length > 5000) return errorResponse(res, 400, "VALIDATION_ERROR", "Thread body is required");
+    const thread = await CourseDiscussionThread.create({
+      courseId: req.params.courseId,
+      authorId: req.user._id,
+      title,
+      body,
+      status: "open",
+      lastActivityAt: new Date(),
+    });
+    // Notify the other party (instructor or student) for communication.
+    try {
+      if (access.owner) {
+        // instructor posted; notify enrolled students? avoid spamming everyone; skip.
+      } else {
+        await createNotification({
+          userId: access.course.instructorId,
+          title: "New course question",
+          message: `New discussion in "${access.course.title}": ${title}`,
+          type: "info",
+          link: `/instructor/course/${req.params.courseId}/assessments`,
+          sourceType: "discussion_thread",
+          sourceId: thread._id,
+          metadata: { courseId: String(req.params.courseId) },
+        });
+      }
+    } catch (notifyError) {
+      console.error(JSON.stringify({ level: "error", event: "discussion_notification_failed", message: notifyError.message }));
+    }
+    res.status(201).json({ success: true, data: thread });
+  } catch (error) { next(error); }
+});
+
+router.get("/discussions/:threadId/messages", validateObjectIdParam("threadId"), async (req, res, next) => {
+  try {
+    const thread = await CourseDiscussionThread.findById(req.params.threadId).lean();
+    if (!thread) return errorResponse(res, 404, "NOT_FOUND", "Thread not found");
+    const access = await canAccessCourseDiscussion(req.user, thread.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    if (String(thread.courseId) !== String(access.course._id)) return errorResponse(res, 403, "FORBIDDEN", "Cross-course access denied");
+    const messages = await CourseDiscussionMessage.find({ threadId: thread._id, status: { $ne: "hidden" } })
+      .sort({ createdAt: 1 }).limit(200).populate("authorId", "userName role").lean();
+    res.json({ success: true, data: { thread, messages } });
+  } catch (error) { next(error); }
+});
+
+router.post("/discussions/:threadId/messages", validateObjectIdParam("threadId"), async (req, res, next) => {
+  try {
+    const thread = await CourseDiscussionThread.findById(req.params.threadId);
+    if (!thread) return errorResponse(res, 404, "NOT_FOUND", "Thread not found");
+    const access = await canAccessCourseDiscussion(req.user, thread.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    if (["closed", "hidden"].includes(thread.status) && !access.owner && req.user.role !== "admin") {
+      return errorResponse(res, 409, "THREAD_CLOSED", "This thread is closed");
+    }
+    const body = String(req.body.body || "").trim();
+    if (!body || body.length > 5000) return errorResponse(res, 400, "VALIDATION_ERROR", "Message body is required");
+    const message = await CourseDiscussionMessage.create({
+      threadId: thread._id,
+      courseId: thread.courseId,
+      authorId: req.user._id,
+      body,
+      status: "visible",
+    });
+    thread.lastActivityAt = new Date();
+    if (access.owner && thread.status === "open") thread.status = "answered";
+    await thread.save();
+
+    try {
+      // Notify thread author when someone else replies (student/instructor communication).
+      if (String(thread.authorId) !== String(req.user._id)) {
+        await createNotification({
+          userId: thread.authorId,
+          title: "New reply in course discussion",
+          message: `Your thread "${thread.title}" received a reply.`,
+          type: "info",
+          link: `/course/${thread.courseId}/assessments`,
+          sourceType: "discussion_message",
+          sourceId: message._id,
+          metadata: { threadId: String(thread._id), courseId: String(thread.courseId) },
+        });
+      }
+    } catch (notifyError) {
+      console.error(JSON.stringify({ level: "error", event: "discussion_reply_notification_failed", message: notifyError.message }));
+    }
+
+    res.status(201).json({ success: true, data: message });
+  } catch (error) { next(error); }
+});
+
+router.post("/discussions/:threadId/report", validateObjectIdParam("threadId"), async (req, res, next) => {
+  try {
+    const thread = await CourseDiscussionThread.findById(req.params.threadId);
+    if (!thread) return errorResponse(res, 404, "NOT_FOUND", "Thread not found");
+    const access = await canAccessCourseDiscussion(req.user, thread.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    const reason = String(req.body.reason || "").trim();
+    if (reason.length < 3 || reason.length > 500) return errorResponse(res, 400, "VALIDATION_ERROR", "A report reason is required");
+    thread.status = "reported";
+    thread.reportReason = reason;
+    await thread.save();
+    res.json({ success: true, data: { _id: thread._id, status: thread.status } });
+  } catch (error) { next(error); }
+});
+
+router.post("/discussions/messages/:messageId/report", validateObjectIdParam("messageId"), async (req, res, next) => {
+  try {
+    const message = await CourseDiscussionMessage.findById(req.params.messageId);
+    if (!message) return errorResponse(res, 404, "NOT_FOUND", "Message not found");
+    const access = await canAccessCourseDiscussion(req.user, message.courseId);
+    if (!access.ok) return errorResponse(res, access.status, access.code, access.message);
+    const reason = String(req.body.reason || "").trim();
+    if (reason.length < 3 || reason.length > 500) return errorResponse(res, 400, "VALIDATION_ERROR", "A report reason is required");
+    message.status = "reported";
+    message.reportReason = reason;
+    await message.save();
+    res.json({ success: true, data: { _id: message._id, status: message.status } });
   } catch (error) { next(error); }
 });
 

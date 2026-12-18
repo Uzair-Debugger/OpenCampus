@@ -280,7 +280,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Course moderation uses explicit status transitions.
 - Email/provider failure does not break core LMS action.
 
-**Status:** Not Started
+**Status:** Implemented (automated tests passing; MongoDB/provider/browser runtime verification pending)
 
 ## Phase 4: Certificates and Analytics
 

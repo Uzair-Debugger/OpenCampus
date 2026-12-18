@@ -257,3 +257,31 @@ the API verifies enrollment or course ownership.
 - Provider access-mode and URL-expiration behavior must be verified in a
   sandbox account before production.
 - Legacy public `fileUrl` values remain a separate migration/security concern.
+
+## ADR-011: Moderate With Explicit State Machines and Auditable Events
+
+**Status:** Accepted (Phase 3 implemented; runtime verification pending)
+
+**Context**
+
+Phase 3 requires admin control, course moderation, review/community moderation, and notification delivery without breaking core LMS flows.
+
+**Decision**
+
+- Use explicit course moderation transitions (`draft`, `in_review`, `changes_requested`, `published`, `archived`) with server-side validation, stored reason/actor, and AuditEvent records.
+- Keep reviews unique per student/course and moderation-capable (`visible`, `reported`, `hidden`, `rejected`); aggregate ratings from visible Review records.
+- Implement community as async course discussion threads/messages with enrollment/owner access checks and moderation/report states.
+- Deliver in-app notifications as the primary channel; send email through an opt-out-aware provider adapter as best-effort (failures logged, never failing core actions).
+- Use a small deduped in-process due-soon notifier only as a lightweight background check.
+
+**Alternatives**
+
+- Keep simple publish booleans.
+- Add WebSockets/live chat.
+- Add a full queue/worker stack for emails.
+
+**Consequences**
+
+- Moderation and admin actions are traceable and reversible through explicit states.
+- Email/notification delivery is resilient but still needs real provider integration tests.
+- The in-process notifier is best-effort; multi-instance deployments should move it to a shared scheduler/worker later.
