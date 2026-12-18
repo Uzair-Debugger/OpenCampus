@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+﻿const mongoose = require("mongoose");
 
 const LectureSchema = new mongoose.Schema({
   title: String,
@@ -52,6 +52,14 @@ const CourseSchema = new mongoose.Schema({
   status: { type: String, enum: ["draft", "in_review", "changes_requested", "published", "archived"], default: "draft", index: true },
   publishedAt: Date,
   isPublised: { type: Boolean, default: false },
+  moderation: {
+    submittedAt: Date,
+    submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    reviewedAt: Date,
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    reviewReason: { type: String, trim: true, maxlength: 2000, default: "" },
+    action: { type: String, enum: ["", "submitted", "approved", "rejected", "changes_requested", "archived", "published"], default: "" },
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model("Course", CourseSchema);

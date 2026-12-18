@@ -181,8 +181,23 @@ export async function updateAdminUserService(id, payload) {
   return data;
 }
 
-export async function fetchNotificationsService() {
-  const { data } = await axiosInstance.get("/api/notifications");
+export async function fetchNotificationsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/notifications", { params });
+  return data;
+}
+
+export async function fetchUnreadNotificationCountService() {
+  const { data } = await axiosInstance.get("/api/notifications/unread-count");
+  return data;
+}
+
+export async function markNotificationReadService(id) {
+  const { data } = await axiosInstance.patch(`/api/notifications/${id}/read`);
+  return data;
+}
+
+export async function markAllNotificationsReadService() {
+  const { data } = await axiosInstance.post("/api/notifications/read-all");
   return data;
 }
 
@@ -263,5 +278,95 @@ export async function releaseQuizResultsService(quizId) {
 
 export async function fetchCourseAnalyticsService(courseId) {
   const { data } = await axiosInstance.get(`/api/courses/${courseId}/analytics`);
+  return data;
+}
+
+
+export async function fetchAdminCategoriesService(includeInactive = true) {
+  const { data } = await axiosInstance.get("/api/admin/categories", { params: { includeInactive } });
+  return data;
+}
+export async function createAdminCategoryService(payload) {
+  const { data } = await axiosInstance.post("/api/admin/categories", payload);
+  return data;
+}
+export async function updateAdminCategoryService(id, payload) {
+  const { data } = await axiosInstance.patch(`/api/admin/categories/${id}`, payload);
+  return data;
+}
+export async function deleteAdminCategoryService(id) {
+  const { data } = await axiosInstance.delete(`/api/admin/categories/${id}`);
+  return data;
+}
+export async function fetchAdminCoursesService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/courses", { params });
+  return data;
+}
+export async function fetchAdminCourseDetailService(id) {
+  const { data } = await axiosInstance.get(`/api/admin/courses/${id}`);
+  return data;
+}
+export async function moderateAdminCourseService(id, payload) {
+  const { data } = await axiosInstance.patch(`/api/admin/courses/${id}/moderation`, payload);
+  return data;
+}
+export async function fetchAdminEnrollmentsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/enrollments", { params });
+  return data;
+}
+export async function updateAdminEnrollmentService(id, payload) {
+  const { data } = await axiosInstance.patch(`/api/admin/enrollments/${id}`, payload);
+  return data;
+}
+export async function fetchAdminReviewsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/reviews", { params });
+  return data;
+}
+export async function moderateAdminReviewService(id, payload) {
+  const { data } = await axiosInstance.patch(`/api/admin/reviews/${id}/moderation`, payload);
+  return data;
+}
+export async function fetchAdminAuditEventsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/audit-events", { params });
+  return data;
+}
+export async function fetchAdminInstructorsService(params = {}) {
+  const { data } = await axiosInstance.get("/api/admin/instructors", { params });
+  return data;
+}
+export async function fetchCourseReviewsService(courseId) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/reviews`);
+  return data;
+}
+export async function createCourseReviewService(courseId, payload) {
+  const { data } = await axiosInstance.post(`/api/courses/${courseId}/reviews`, payload);
+  return data;
+}
+export async function reportCourseReviewService(courseId, reviewId, payload) {
+  const { data } = await axiosInstance.post(`/api/courses/${courseId}/reviews/${reviewId}/report`, payload);
+  return data;
+}
+export async function fetchCourseDiscussionsService(courseId) {
+  const { data } = await axiosInstance.get(`/api/courses/${courseId}/discussions`);
+  return data;
+}
+export async function createCourseDiscussionService(courseId, payload) {
+  const { data } = await axiosInstance.post(`/api/courses/${courseId}/discussions`, payload);
+  return data;
+}
+export async function fetchDiscussionMessagesService(threadId) {
+  const { data } = await axiosInstance.get(`/api/discussions/${threadId}/messages`);
+  return data;
+}
+export async function createDiscussionMessageService(threadId, payload) {
+  const { data } = await axiosInstance.post(`/api/discussions/${threadId}/messages`, payload);
+  return data;
+}
+export async function reportDiscussionThreadService(threadId, payload) {
+  const { data } = await axiosInstance.post(`/api/discussions/${threadId}/report`, payload);
+  return data;
+}
+export async function reportDiscussionMessageService(messageId, payload) {
+  const { data } = await axiosInstance.post(`/api/discussions/messages/${messageId}/report`, payload);
   return data;
 }
