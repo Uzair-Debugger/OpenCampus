@@ -53,7 +53,7 @@ video entitlement remain separate roadmap work.
 ## Payment Security
 
 - Use server-loaded course price and course owner.
-- Verify PayPal payment status and original order amount.
+- Verify Stripe Checkout `payment_status`, session metadata, and original order amount.
 - Add capture idempotency before marking paid.
 - Do not trust client `orderStatus`, `paymentStatus`, or `coursePricing`.
 - Bind order to authenticated user.

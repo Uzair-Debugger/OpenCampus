@@ -60,8 +60,9 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/student/order/create` | POST | Create PayPal order | Required | Student | Partial course ID | Implemented, incomplete | Verify published/price/free/enrollment; capture pending order |
-| `/student/order/capture` | POST | Capture and enroll | Required | Order owner/Admin | Minimal | Implemented, incomplete | Verify PayPal, idempotency, canonical enrollment |
+| `/student/order/create` | POST | Create Stripe Checkout session | Required | Student/Admin | Server-loaded course ID, published/price/free checks | Implemented | Keep Stripe keys/webhook configured for runtime verification |
+| `/student/order/capture` | POST | Verify session and enroll | Required | Order owner/Admin | Session/order match, amount and metadata checks | Implemented | Signed webhook remains the production source of truth |
+| `/api/payments/stripe/webhook` | POST | Finalize paid orders | Stripe signature | Webhook secret | Raw body signature, session id match | Implemented | Verify live signed events in Stripe test mode |
 
 ## Student APIs
 

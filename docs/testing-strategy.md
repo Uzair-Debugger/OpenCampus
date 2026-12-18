@@ -55,7 +55,7 @@ separate browser contexts.
 2. Log in.
 3. Browse published courses.
 4. View a preview.
-5. Enroll/free or complete PayPal sandbox purchase.
+5. Enroll/free or complete a Stripe Checkout test-mode purchase.
 6. Start course.
 7. Resume lesson.
 8. Complete lesson.
@@ -98,7 +98,7 @@ separate browser contexts.
 ## Provider Test Strategy
 
 - Cloudinary: use sandbox/test credentials or mocked uploader responses.
-- PayPal: use sandbox create/capture and a local mock for CI.
+- Stripe: use test-mode Checkout sessions, signed webhook events via Stripe CLI, and local mocks for CI.
 - Email: use local fake transport or provider sandbox.
 - AI: mock provider responses and test schema/rate-limit handling.
 
