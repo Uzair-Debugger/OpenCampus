@@ -259,15 +259,29 @@ Email should be opt-out-aware and disabled for low-value events.
 
 | Capability | Suitability | Current state | Priority | Dependencies | Complexity |
 |---|---|---|---|---|---|
-| Completion certificates | Valuable | Missing | P2 | Completion policy | Medium |
-| Certificate verification | Valuable | Missing | P2 | Public verification token/page | Medium |
-| Student learning analytics | Essential | Partial basic aggregate | P1 | Progress/activity events | Medium |
-| Instructor analytics | Important | Basic revenue/student calculations | P1 | Enrollment/progress/orders | Medium |
-| Platform analytics | Important | Partial admin aggregates | P1 | Consistent events | Medium |
+| Completion certificates | Valuable | Implemented (Phase 4) | P2 | Canonical completion policy | Medium |
+| Certificate verification | Valuable | Implemented (Phase 4) | P2 | Unique verification ID/page | Medium |
+| Student learning analytics | Essential | Implemented (Phase 4) | P1 | Canonical progress/activity | Medium |
+| Instructor analytics | Important | Implemented (Phase 4) | P1 | Owned enrollments/progress/orders | Medium |
+| Platform analytics | Important | Implemented (Phase 4) | P1 | Canonical aggregates/UTC trends | Medium |
 
-Certificates should be generated only after all required lessons and
-assessments are complete. Store a unique verification ID and immutable issue
-date. PDF generation should happen through a queue when certificate volume grows.
+Certificates are generated only after all required lessons and assessments are
+complete. The canonical `Certificate` stores a unique verification ID, immutable
+issue date, enrollment/user/course references, completion evidence, and template
+version. Public verification is a minimal server projection. Certificates are
+delivered as printable HTML; PDF generation should move through a queue only when
+certificate volume or delivery requirements justify it (ADR-005, ADR-012).
+
+Analytics use canonical `Enrollment`-bound progress and assessment records.
+Funnels count a learner as started only when that specific enrollment has viewed
+or completed a lesson; one learner's progress does not mark every enrollment in
+the same course as started. An active learner is a distinct enrolled learner
+with an enrollment, lesson-progress, assignment-submission, or submitted-quiz
+event in the selected UTC date range. Date-only ranges include the full UTC end
+date, and list responses have bounded page sizes.
+The current schema has no optional-requirement flags, so all course lessons,
+assignments, and quizzes are required; assignments need a canonical submission
+and quizzes need a scored submitted attempt that meets the quiz's pass threshold.
 
 ## 11. Enrollment and Progress Data Model
 

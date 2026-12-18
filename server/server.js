@@ -13,6 +13,7 @@ const studentCoursesRoutes = require("./routes/student-routes/student-courses-ro
 const studentCourseProgressRoutes = require("./routes/student-routes/course-progress-routes");
 const adminRoutes = require("./routes/admin-routes");
 const learningRoutes = require("./routes/learning-routes");
+const certificateRoutes = require("./routes/certificate-routes");
 const { notFound, errorHandler, requestLogger } = require("./middleware/http-middleware");
 const { startDeadlineNotifier } = require("./services/deadline-service");
 const { handleStripeWebhook } = require("./controllers/student-controller/stripe-webhook-controller");
@@ -55,6 +56,7 @@ app.use("/student/order", studentViewOrderRoutes);
 app.use("/student/courses-bought", studentCoursesRoutes);
 app.use("/student/course-progress", studentCourseProgressRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/certificates", certificateRoutes);
 app.use("/api", learningRoutes);
 
 app.use(notFound);
