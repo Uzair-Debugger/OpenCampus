@@ -16,6 +16,9 @@ const OrderSchema = new mongoose.Schema({
   courseTitle: String,
   courseId: String,
   coursePricing: String,
+  currency: { type: String, default: "USD" },
+  stripeSessionId: { type: String, default: "" },
+  stripePaymentIntentId: { type: String, default: "" },
 });
 
 module.exports = mongoose.model("Order", OrderSchema);
