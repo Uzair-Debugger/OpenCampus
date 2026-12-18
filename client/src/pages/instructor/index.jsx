@@ -5,11 +5,14 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AuthContext } from "@/context/auth-context";
 import { InstructorContext } from "@/context/instructor-context";
 import { fetchInstructorCourseListService } from "@/services";
-import { BarChart, Book, LogOut } from "lucide-react";
+import { BarChart, Book, LineChart, LogOut } from "lucide-react";
 import { useCallback, useContext, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 function InstructorDashboardpage() {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const navigate = useNavigate();
+  const location = useLocation();
   const { resetCredentials } = useContext(AuthContext);
   const { instructorCoursesList, setInstructorCoursesList } =
     useContext(InstructorContext);
@@ -48,6 +51,13 @@ function InstructorDashboardpage() {
       component: <InstructorCourses listOfCourses={instructorCoursesList} />,
     },
     {
+      icon: LineChart,
+      label: "Analytics",
+      value: "analytics",
+      path: "/instructor/analytics",
+      component: null,
+    },
+    {
       icon: LogOut,
       label: "Logout",
       value: "logout",
@@ -70,12 +80,16 @@ function InstructorDashboardpage() {
               <Button
                 className="w-full justify-start mb-2"
                 key={menuItem.value}
-                variant={activeTab === menuItem.value ? "secondary" : "ghost"}
-                onClick={
-                  menuItem.value === "logout"
-                    ? handleLogout
-                    : () => setActiveTab(menuItem.value)
+                variant={
+                  activeTab === menuItem.value || location.pathname === menuItem.path
+                    ? "secondary"
+                    : "ghost"
                 }
+                onClick={() => {
+                  if (menuItem.value === "logout") return handleLogout();
+                  if (menuItem.path) return navigate(menuItem.path);
+                  setActiveTab(menuItem.value);
+                }}
               >
                 <menuItem.icon className="mr-2 h-4 w-4" />
                 {menuItem.label}

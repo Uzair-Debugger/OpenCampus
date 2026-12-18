@@ -166,7 +166,7 @@ export const courseLandingInitialFormData = {
   title: "",
   category: "",
   level: "",
-  primaryLanguage: "",
+  primaryLanguage: "English",
   subtitle: "",
   description: "",
   isFree: "paid",

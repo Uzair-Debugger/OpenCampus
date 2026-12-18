@@ -1,4 +1,4 @@
-import { GraduationCap, TvMinimalPlay, Bell } from "lucide-react";
+import { GraduationCap, TvMinimalPlay, Bell, BarChart3, Award } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { useContext, useEffect, useState } from "react";
@@ -72,6 +72,22 @@ function StudentViewCommonHeader() {
             className="text-[14px] md:text-[16px] font-medium"
           >
             Explore Courses
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/analytics")}
+            className="text-[14px] md:text-[16px] font-medium"
+          >
+            <BarChart3 className="mr-1 h-4 w-4" />
+            Analytics
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => navigate("/certificates")}
+            className="text-[14px] md:text-[16px] font-medium"
+          >
+            <Award className="mr-1 h-4 w-4" />
+            Certificates
           </Button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "@/context/auth-context";
 import {
   createAdminCategoryService,
@@ -44,6 +45,7 @@ function StatusPill({ value }) {
 
 function AdminPage() {
   const { resetCredentials } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [tab, setTab] = useState("Dashboard");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -209,7 +211,10 @@ function AdminPage() {
             <h1 className="text-3xl font-bold">Platform control center</h1>
             <p className="text-sm text-slate-600">Manage users, moderation, categories, enrollments, and audit history.</p>
           </div>
-          <Button variant="outline" onClick={() => { resetCredentials(); sessionStorage.clear(); }}>Log out</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => navigate("/admin/analytics")}>Analytics</Button>
+            <Button variant="outline" onClick={() => { resetCredentials(); sessionStorage.clear(); }}>Log out</Button>
+          </div>
         </div>
 
         <div className="mb-4 flex flex-wrap gap-2">

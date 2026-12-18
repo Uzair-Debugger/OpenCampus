@@ -16,6 +16,7 @@ const { errorResponse } = require("../middleware/http-middleware");
 const { recordAuditEvent } = require("../services/audit-service");
 const { createNotification } = require("../services/notification-service");
 const { getPublicationFields } = require("../services/course-visibility");
+const analyticsController = require("../controllers/analytics-controller");
 
 const router = express.Router();
 router.use(authenticate, authorize("admin"));
@@ -61,6 +62,9 @@ function normalizeCourseStatus(course) {
   if (course.status) return course.status;
   return course.isPublised ? "published" : "draft";
 }
+
+// Phase 4 platform analytics uses canonical records and bounded UTC date ranges.
+router.get("/analytics", analyticsController.getPlatformSummary);
 
 router.get("/dashboard", async (req, res, next) => {
   try {

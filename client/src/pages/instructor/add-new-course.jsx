@@ -93,7 +93,7 @@ function AddNewCoursePage() {
           : await addNewCourseService(courseFinalFormData);
 
       if (response?.success) {
-        setCourseNotice(status === "published" ? "Course published." : status === "archived" ? "Course archived." : "Draft saved.");
+        setCourseNotice(status === "published" ? "Course published." : status === "in_review" ? "Course submitted for review." : status === "archived" ? "Course archived." : "Draft saved.");
         setCourseLandingFormData(courseLandingInitialFormData);
         setCourseModulesFormData(courseModulesInitialFormData);
         setCurrentEditedCourseId(null);
@@ -150,7 +150,7 @@ function AddNewCoursePage() {
         <h1 className="text-3xl font-extrabold mb-5">{params.courseId ? "Edit course" : "Create a new course"}</h1>
         <div className="flex flex-wrap gap-2">
           <Button disabled={savingCourse || loadingCourse} variant="outline" onClick={() => handleCreateCourse("draft")}>Save draft</Button>
-          <Button disabled={savingCourse || loadingCourse || !validateFormData(true)} onClick={() => handleCreateCourse("published")}>Publish</Button>
+          <Button disabled={savingCourse || loadingCourse || !validateFormData(true)} onClick={() => handleCreateCourse("in_review")}>Submit for Review</Button>
           {params.courseId && <Button disabled={savingCourse || loadingCourse} variant="destructive" onClick={() => handleCreateCourse("archived")}>Archive</Button>}
         </div>
       </div>
