@@ -11,6 +11,30 @@
 - `scripts/backfill-enrollments.js` backfills from confirmed Orders and legacy
   StudentCourses records.
 
+## Phase 2 Assessment Entities
+
+- `Assignment` stores instructions, deadline, score ceiling, late policy, and
+  resubmission limits. Its historical embedded `submissions` array remains only
+  for migration compatibility.
+- `Submission` is the canonical per-attempt record, uniquely indexed by
+  `(assignmentId, studentId, attemptNumber)`. It stores text, optional private
+  file reference, late/submitted/graded status, score, feedback, and timestamps.
+- `Quiz` stores multiple-choice/true-false questions, server-owned correct
+  answers, point values, timing, attempt limits, pass threshold, and result
+  release policy. Its old embedded `attempts` field remains only for migration.
+- `QuizAttempt` stores each student's attempt number, answers, server-derived
+  score, start/expiry/submission times, and state. A unique compound index
+  prevents duplicate attempt numbers.
+- `AssignmentFile` stores private Cloudinary authenticated raw-file metadata
+  and ownership references. Download URLs are issued for five minutes after
+  course-owner or enrollment checks.
+
+The assessment history migration is additive and idempotent:
+`cd server && npm run backfill:assessment-history`. It copies legacy embedded
+submissions/attempts without deleting the old arrays. Run against a verified
+backup before relying on canonical attempt history. Provider delivery and a
+real database migration still require runtime verification.
+
 The repository uses Mongoose collections for:
 
 - `User`
@@ -50,8 +74,8 @@ erDiagram
 3. `CourseProgress` records user/course IDs without a canonical enrollment.
 4. The curriculum is embedded, making module/lesson queries and resource
    relationships difficult.
-5. Assignment submissions and quiz attempts are embedded arrays but lack
-   submission/attempt histories where a resubmit is required.
+5. Legacy assignment submissions and quiz attempts remain embedded for
+   compatibility; new workflows use dedicated indexed history collections.
 6. Several schemas have no required fields or indexes.
 7. `isPublised` is a misspelled boolean, making status migration/error prone.
 8. Review uniqueness is currently available in the new model but should be
@@ -91,6 +115,7 @@ erDiagram
     COURSE ||--o{ ASSIGNMENT : includes
     USER ||--o{ SUBMISSION : submits
     ASSIGNMENT ||--o{ SUBMISSION : receives
+    ASSIGNMENT ||--o{ ASSIGNMENT_FILE : stores
     COURSE ||--o{ QUIZ : includes
     USER ||--o{ QUIZ_ATTEMPT : attempts
     QUIZ ||--o{ QUIZ_ATTEMPT : receives
@@ -109,6 +134,8 @@ erDiagram
 - `lessonProgress`: unique `(enrollmentId, lessonId)`.
 - `submissions`: unique attempt key `(assignmentId, studentId, attemptNumber)`.
 - `quizAttempts`: unique attempt key `(quizId, studentId, attemptNumber)`.
+- `assignmentFiles.publicId`: unique provider asset identity.
+- `assignmentFiles`: indexes on assignment, course, and uploader to scope reads.
 - `reviews`: unique `(courseId, studentId)`.
 - `certificates`: unique `(courseId, userId)` or unique verification ID.
 - `categories.slug`: unique.
@@ -125,4 +152,13 @@ erDiagram
 7. Verify counts and access with a reconciliation report.
 8. Remove legacy fields only after rollback is no longer required.
 
-No migration should run destructively in this audit phase.
+### Phase 2 Migration Notes
+
+1. Deploy the new `Submission`, `QuizAttempt`, and `AssignmentFile` collections
+   and their indexes before using assessment APIs.
+2. Back up MongoDB and run the assessment history backfill. It does not delete
+   embedded legacy arrays and can be safely re-run.
+3. Reconcile migrated attempt counts and grades against embedded arrays.
+4. Existing `fileUrl` values are preserved as `legacyFileUrl`; they may remain
+   public provider URLs and are not converted to private Cloudinary assets.
+5. Do not remove legacy fields until backfill and access checks are complete.

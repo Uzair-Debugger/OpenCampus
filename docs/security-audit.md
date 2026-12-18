@@ -7,10 +7,12 @@ role fields, and partial authorization middleware. It does not yet provide
 production-grade account recovery, session revocation, authorization on every
 route, media entitlement, provider verification, or secure logging.
 
-Phase 0 adds environment/startup validation, active-user checks, stable API
+Phase 0 added environment/startup validation, active-user checks, stable API
 errors, JWT user lookup, login throttling, protected route middleware, and
-ObjectId validation. Password recovery, refresh/revocation, and private media
-entitlement remain separate roadmap work.
+ObjectId validation. Phase 2 adds assessment ownership/enrollment enforcement,
+server-calculated quiz results, answer-key filtering, and protected private
+assignment files. Password recovery, refresh/revocation, and private course
+video entitlement remain separate roadmap work.
 
 ## Authentication
 
@@ -68,6 +70,47 @@ entitlement remain separate roadmap work.
 - Preview only explicit free-preview lessons.
 - Validate assignment/download resource permissions.
 - Consider malware scanning for production document uploads.
+
+### Phase 2 Assessment Security Evidence
+
+- Every assessment route runs JWT authentication; authoring and grading require
+  instructor/admin role plus course ownership.
+- Student assignment reads/submissions and quiz starts/submissions require a
+  canonical active/completed Enrollment. Student IDs are always derived from
+  `req.user._id`.
+- Assignment text/file payloads are size/type bounded. Uploaded documents use
+  Cloudinary `raw` + `authenticated` delivery; the API issues a five-minute
+  private download URL only to an enrolled student or authorized course owner.
+- Submission files are tied to the uploader and assignment. Another student
+  cannot attach a client-supplied file ID or read another student's submission.
+- Quiz `correctOption` values are removed from student-facing quiz data.
+  Correctness, score, maximum score, timing, and attempt number are determined
+  from server-owned quiz/attempt records.
+- Instructor-held quiz results remain hidden until an owner/admin explicitly
+  releases them; after-due results remain hidden until the configured deadline.
+- Attempt count and unique compound indexes prevent replayed numbered attempts;
+  a duplicate concurrent write returns a conflict rather than a success-shaped
+  response.
+- Instructor course analytics use canonical Enrollment and assessment records,
+  not client-provided student lists.
+- Public catalog/details projections omit student PII and module internals, and
+  include lesson media/content only for explicit free previews. Enrolled users
+  can receive course lesson URLs after a canonical Enrollment check.
+
+### Remaining Risks / Runtime Checks
+
+- Authenticated Cloudinary upload and `private_download_url` expiration must be
+  confirmed using a provider sandbox; local tests do not establish provider
+  access semantics.
+- The legacy embedded assignment/quiz arrays remain in MongoDB until the
+  backfill is run and reconciled. Legacy `fileUrl` values are preserved as
+  `legacyFileUrl` and may still be public URLs.
+- Current course video uploads/player URLs are still not entitlement-signed;
+  LMS-06 remains incomplete. The Phase 2 assignment file controls do not solve
+  private video delivery.
+- MongoDB-backed authorization, deadline races, duplicate writes, actual
+  cross-user access attempts, and browser behavior need integration/runtime
+  verification before production.
 
 ## Data Privacy
 

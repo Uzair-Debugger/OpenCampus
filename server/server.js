@@ -19,6 +19,8 @@ const app = express();
 const PORT = env.port;
 const MONGO_URI = env.mongoUri;
 
+app.disable("etag");
+
 app.use(
   cors({
     origin: env.clientUrl,
@@ -29,6 +31,10 @@ app.use(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 app.use(requestLogger);
 
 app.get("/health", (req, res) => {

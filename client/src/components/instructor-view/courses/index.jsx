@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  courseCurriculumInitialFormData,
+  courseModulesInitialFormData,
   courseLandingInitialFormData,
 } from "@/config";
 import { InstructorContext } from "@/context/instructor-context";
@@ -23,7 +23,7 @@ function InstructorCourses({ listOfCourses }) {
   const {
     setCurrentEditedCourseId,
     setCourseLandingFormData,
-    setCourseCurriculumFormData,
+    setCourseModulesFormData,
   } = useContext(InstructorContext);
 
   async function handleDelete(courseId) {
@@ -40,7 +40,7 @@ function InstructorCourses({ listOfCourses }) {
           onClick={() => {
             setCurrentEditedCourseId(null);
             setCourseLandingFormData(courseLandingInitialFormData);
-            setCourseCurriculumFormData(courseCurriculumInitialFormData);
+            setCourseModulesFormData(courseModulesInitialFormData);
             navigate("/instructor/create-new-course");
           }}
           className="p-6"
@@ -62,13 +62,13 @@ function InstructorCourses({ listOfCourses }) {
             <TableBody>
               {listOfCourses && listOfCourses.length > 0
                 ? listOfCourses.map((course) => (
-                    <TableRow>
+                    <TableRow key={course?._id}>
                       <TableCell className="font-medium">
                         {course?.title}
                       </TableCell>
-                      <TableCell>{course?.students?.length}</TableCell>
+                      <TableCell>{course?.enrollmentCount || 0}</TableCell>
                       <TableCell>
-                        ${course?.students?.length * course?.pricing}
+                        ${((course?.enrollmentCount || 0) * (course?.pricing || 0)).toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -79,6 +79,13 @@ function InstructorCourses({ listOfCourses }) {
                           size="sm"
                         >
                           <Edit className="h-6 w-6" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/instructor/course/${course?._id}/assessments`)}
+                        >
+                          Assessments
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleDelete(course?._id)}>
                           <Delete className="h-6 w-6" />

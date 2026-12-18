@@ -10,49 +10,38 @@ import {
 import { DollarSign, Users } from "lucide-react";
 
 function InstructorDashboard({ listOfCourses }) {
-  function calculateTotalStudentsAndProfit() {
-    const { totalStudents, totalProfit, studentList } = listOfCourses.reduce(
-      (acc, course) => {
-        const studentCount = course.students.length;
-        acc.totalStudents += studentCount;
-        acc.totalProfit += course.pricing * studentCount;
-
-        course.students.forEach((student) => {
-          acc.studentList.push({
-            courseTitle: course.title,
-            studentName: student.studentName,
-            studentEmail: student.studentEmail,
-          });
-        });
-
-        return acc;
-      },
-      {
-        totalStudents: 0,
-        totalProfit: 0,
-        studentList: [],
-      }
-    );
+  const courses = Array.isArray(listOfCourses) ? listOfCourses : [];
+  const courseSummaries = courses.map((course) => {
+    const enrollmentCount = Number(course.enrollmentCount) || 0;
+    const price = Number(course.pricing) || 0;
 
     return {
-      totalProfit,
-      totalStudents,
-      studentList,
+      id: course._id,
+      title: course.title || "Untitled course",
+      enrollmentCount,
+      price,
+      estimatedRevenue: enrollmentCount * price,
     };
-  }
-
-  console.log(calculateTotalStudentsAndProfit());
+  });
+  const totalStudents = courseSummaries.reduce(
+    (total, course) => total + course.enrollmentCount,
+    0
+  );
+  const estimatedRevenue = courseSummaries.reduce(
+    (total, course) => total + course.estimatedRevenue,
+    0
+  );
 
   const config = [
     {
       icon: Users,
-      label: "Total Students",
-      value: calculateTotalStudentsAndProfit().totalStudents,
+      label: "Enrolled Students",
+      value: totalStudents,
     },
     {
       icon: DollarSign,
-      label: "Total Revenue",
-      value: calculateTotalStudentsAndProfit().totalProfit,
+      label: "Estimated Revenue",
+      value: `$${estimatedRevenue.toFixed(2)}`,
     },
   ];
 
@@ -75,7 +64,7 @@ function InstructorDashboard({ listOfCourses }) {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Students List</CardTitle>
+          <CardTitle>Enrollment by Course</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -83,21 +72,27 @@ function InstructorDashboard({ listOfCourses }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Course Name</TableHead>
-                  <TableHead>Student Name</TableHead>
-                  <TableHead>Student Email</TableHead>
+                  <TableHead>Enrolled Students</TableHead>
+                  <TableHead>Current Price</TableHead>
+                  <TableHead>Estimated Revenue</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {calculateTotalStudentsAndProfit().studentList.map(
-                  (studentItem, index) => (
-                    <TableRow key={index}>
-                      <TableCell className="font-medium">
-                        {studentItem.courseTitle}
-                      </TableCell>
-                      <TableCell>{studentItem.studentName}</TableCell>
-                      <TableCell>{studentItem.studentEmail}</TableCell>
+                {courseSummaries.length ? (
+                  courseSummaries.map((course, index) => (
+                    <TableRow key={course.id || `${course.title}-${index}`}>
+                      <TableCell className="font-medium">{course.title}</TableCell>
+                      <TableCell>{course.enrollmentCount}</TableCell>
+                      <TableCell>${course.price.toFixed(2)}</TableCell>
+                      <TableCell>${course.estimatedRevenue.toFixed(2)}</TableCell>
                     </TableRow>
-                  )
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground">
+                      No courses yet. Create a course to see enrollment details.
+                    </TableCell>
+                  </TableRow>
                 )}
               </TableBody>
             </Table>

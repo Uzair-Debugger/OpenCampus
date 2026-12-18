@@ -15,9 +15,16 @@ test("health endpoint returns service status", async () => {
 
   const response = await fetch(`http://127.0.0.1:${port}/health`);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("etag"), null);
   const body = await response.json();
   assert.equal(body.success, true);
   assert.equal(body.status, "ok");
+
+  const conditionalResponse = await fetch(`http://127.0.0.1:${port}/health`, {
+    headers: { "If-None-Match": '"stale-validator"' },
+  });
+  assert.equal(conditionalResponse.status, 200);
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -30,6 +37,23 @@ test("protected auth check rejects missing bearer token", async () => {
   assert.equal(response.status, 401);
   const body = await response.json();
   assert.equal(body.code, "UNAUTHENTICATED");
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test("assessment authoring, submission, and grading endpoints reject unauthenticated requests", async () => {
+  const server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+  const requests = [
+    fetch(`${baseUrl}/courses/507f1f77bcf86cd799439011/assignments`, { method: "POST" }),
+    fetch(`${baseUrl}/assignments/507f1f77bcf86cd799439011/submissions`, { method: "POST" }),
+    fetch(`${baseUrl}/courses/507f1f77bcf86cd799439011/quizzes`, { method: "POST" }),
+    fetch(`${baseUrl}/quizzes/507f1f77bcf86cd799439011/start`, { method: "POST" }),
+    fetch(`${baseUrl}/quizzes/507f1f77bcf86cd799439011/release-results`, { method: "PATCH" }),
+    fetch(`${baseUrl}/submissions/507f1f77bcf86cd799439011/grade`, { method: "PATCH" }),
+  ];
+  const responses = await Promise.all(requests);
+  assert.deepEqual(responses.map((response) => response.status), [401, 401, 401, 401, 401, 401]);
   await new Promise((resolve) => server.close(resolve));
 });
 
