@@ -12,7 +12,8 @@ import { Textarea } from "../ui/textarea";
 function FormControls({ formControls = [], formData, setFormData }) {
   function renderComponentByType(getControlItem) {
     let element = null;
-    const currentControlItemValue = formData[getControlItem.name] || "";
+    const rawValue = formData[getControlItem.name];
+    const currentControlItemValue = rawValue === 0 ? 0 : (rawValue || "");
 
     switch (getControlItem.componentType) {
       case "input":
@@ -23,6 +24,7 @@ function FormControls({ formControls = [], formData, setFormData }) {
             placeholder={getControlItem.placeholder}
             type={getControlItem.type}
             value={currentControlItemValue}
+            disabled={getControlItem.disabled}
             onChange={(event) =>
               setFormData({
                 ...formData,
@@ -42,6 +44,7 @@ function FormControls({ formControls = [], formData, setFormData }) {
               })
             }
             value={currentControlItemValue}
+            disabled={getControlItem.disabled}
           >
             <SelectTrigger className="w-full">
               <SelectValue placeholder={getControlItem.label} />
@@ -83,6 +86,7 @@ function FormControls({ formControls = [], formData, setFormData }) {
             placeholder={getControlItem.placeholder}
             type={getControlItem.type}
             value={currentControlItemValue}
+            disabled={getControlItem.disabled}
             onChange={(event) =>
               setFormData({
                 ...formData,

@@ -102,8 +102,9 @@ export async function checkCoursePurchaseInfoService(courseId) {
 }
 
 export async function createPaymentService(formData) {
-  const { data } = await axiosInstance.post(`/student/order/create`, formData);
-
+  // Server derives identity/price from JWT + courseId; payload is kept minimal for Stripe migration.
+  const payload = formData?.courseId ? { courseId: formData.courseId } : formData;
+  const { data } = await axiosInstance.post(`/student/order/create`, payload);
   return data;
 }
 
@@ -121,6 +122,7 @@ export async function captureAndFinalizePaymentService(
     paymentId,
     payerId,
     orderId,
+    sessionId: paymentId, // Stripe checkout session id (backward compat with PayPal-shaped call)
   });
 
   return data;

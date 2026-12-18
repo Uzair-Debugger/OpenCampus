@@ -142,34 +142,12 @@ function StudentViewCourseDetailsPage() {
   }
 
   async function handleCreatePayment() {
-    const paymentPayload = {
-      userId: auth?.user?._id,
-      userName: auth?.user?.userName,
-      userEmail: auth?.user?.userEmail,
-      orderStatus: "pending",
-      paymentMethod: "paypal",
-      paymentStatus: "initiated",
-      orderDate: new Date(),
-      paymentId: "",
-      payerId: "",
-      instructorId: studentViewCourseDetails?.instructorId,
-      instructorName: studentViewCourseDetails?.instructorName,
-      courseImage: studentViewCourseDetails?.image,
-      courseTitle: studentViewCourseDetails?.title,
-      courseId: studentViewCourseDetails?._id,
-      coursePricing: studentViewCourseDetails?.pricing,
-    };
+    const response = await createPaymentService({ courseId: studentViewCourseDetails?._id });
 
-    const response = await createPaymentService(paymentPayload);
-
-    if (response.success) {
-      sessionStorage.setItem(
-        "currentOrderId",
-        JSON.stringify(response?.data?.orderId)
-      );
-      setApprovalUrl(response?.data?.approveUrl);
+    if (response?.success) {
+      sessionStorage.setItem("currentOrderId", JSON.stringify(response?.data?.orderId));
+      setApprovalUrl(response?.data?.approveUrl || response?.data?.checkoutUrl);
     }
-
   }
 
   useEffect(() => {
