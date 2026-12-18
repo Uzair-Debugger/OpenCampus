@@ -15,10 +15,9 @@ const QuizAttempt = require("../models/QuizAttempt");
 const Enrollment = require("../models/Enrollment");
 const Review = require("../models/Review");
 const Notification = require("../models/Notification");
-const CourseProgress = require("../models/CourseProgress");
+const analyticsController = require("../controllers/analytics-controller");
 const CourseDiscussionThread = require("../models/CourseDiscussionThread");
 const CourseDiscussionMessage = require("../models/CourseDiscussionMessage");
-const StudentCourses = require("../models/StudentCourses");
 const { validateObjectIdParam } = require("../middleware/validation");
 const { errorResponse } = require("../middleware/http-middleware");
 const {
@@ -588,59 +587,16 @@ router.post("/notifications/read-all", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get("/analytics/student", authorize("student"), async (req, res, next) => {
-  try {
-    const [enrollments, progress] = await Promise.all([
-      StudentCourses.findOne({ userId: req.user._id }),
-      CourseProgress.find({ userId: req.user._id })
-    ]);
-    res.json({ success: true, data: {
-      enrolled: enrollments?.courses?.length || 0,
-      completed: progress.filter((item) => item.completed).length,
-      inProgress: progress.filter((item) => !item.completed).length
-    } });
-  } catch (error) { next(error); }
-});
-
-router.get("/analytics/instructor", authorize("instructor", "admin"), async (req, res, next) => {
-  try {
-    const courses = await Course.find({ instructorId: req.user._id }).select("title pricing students");
-    res.json({ success: true, data: {
-      courseCount: courses.length,
-      studentCount: courses.reduce((sum, course) => sum + course.students.length, 0),
-      revenue: courses.reduce((sum, course) => sum + course.students.length * course.pricing, 0)
-    } });
-  } catch (error) { next(error); }
-});
-
-router.get("/courses/:courseId/analytics", validateObjectIdParam("courseId"), authorize("instructor", "admin"), async (req, res, next) => {
-  try {
-    const course = await Course.findById(req.params.courseId).select("title instructorId");
-    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
-    if (!isCourseOwner(req.user, course)) return res.status(403).json({ success: false, message: "Not authorized to view course analytics" });
-    const [enrollments, submissions, attempts] = await Promise.all([
-      Enrollment.find({ courseId: course._id, status: { $in: ["active", "completed"] } })
-        .sort({ createdAt: -1 }).populate("userId", "userName userEmail").lean(),
-      Submission.countDocuments({ courseId: course._id }),
-      QuizAttempt.countDocuments({ courseId: course._id }),
-    ]);
-    res.json({
-      success: true,
-      data: {
-        course: { _id: course._id, title: course.title },
-        enrollmentCount: enrollments.length,
-        submissionCount: submissions,
-        quizAttemptCount: attempts,
-        students: enrollments.map(({ userId, status, source, createdAt }) => ({
-          student: userId,
-          status,
-          source,
-          enrolledAt: createdAt,
-        })),
-      },
-    });
-  } catch (error) { next(error); }
-});
+// Canonical analytics: identity from JWT, aggregates from Enrollment/Order/
+// LessonProgress/Submission/QuizAttempt/Course/Notification records.
+router.get("/analytics/student", authorize("student"), analyticsController.getStudentSummary);
+router.get("/analytics/instructor", authorize("instructor", "admin"), analyticsController.getInstructorSummary);
+router.get(
+  "/courses/:courseId/analytics",
+  validateObjectIdParam("courseId"),
+  authorize("instructor", "admin"),
+  analyticsController.getCourseSummary
+);
 
 
 async function canAccessCourseDiscussion(user, courseId) {

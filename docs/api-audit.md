@@ -77,7 +77,8 @@ Use stable codes rather than embedding code logic in UI English strings.
 
 | Endpoint | Method | Purpose | Auth | Authorization | Validation | Status | Improvements |
 |---|---|---|---|---|---|---|---|
-| `/api/admin/dashboard` | GET | Platform aggregates | Required | Admin | None | Implemented, partial | Add time ranges and audit-safe aggregates |
+| `/api/admin/dashboard` | GET | Legacy platform overview | Required | Admin | None | Implemented, partial | Use `/api/admin/analytics` for canonical metrics |
+| `/api/admin/analytics` | GET | Canonical platform analytics with UTC ranges and pagination | Required | Admin | Bounded from/to, page/limit | Implemented, Phase 4 | Role/status counts, active learners, summaries, enrollment-bound funnel, and trends |
 | `/api/admin/users` | GET | Search/paginate users | Required | Admin | Partial | Implemented, partial | Limits, sort, role/filter |
 | `/api/admin/users/:id` | PATCH | Change role/status | Required | Admin | Partial allowlist | Implemented, partial | Prevent last-admin disable, audit |
 | `/api/admin/courses/:id/publish` | PATCH | Set publish boolean | Required | Admin | Minimal | Implemented, partial | Replace with status transition |
@@ -104,11 +105,30 @@ still requires sandbox runtime verification.
 | `/api/quizzes/:id/attempt` | POST | Submit answer indexes; server scores | Bearer student; own active attempt, completeness, timer | Implemented, Phase 2 |
 | `/api/quizzes/:id/attempts` | GET | Instructor attempt review | Bearer instructor/admin; course ownership | Implemented, Phase 2 |
 | `/api/quizzes/:id/release-results` | PATCH | Release instructor-held quiz results | Bearer instructor/admin; course ownership and instructor release policy | Implemented, Phase 2 |
-| `/api/courses/:courseId/analytics` | GET | Course enrollment/submission/quiz overview | Bearer instructor/admin; course ownership | Implemented, Phase 2 |
+| `/api/courses/:courseId/analytics` | GET | Canonical course enrollment/assessment/revenue overview | Bearer instructor/admin; course ownership; bounded UTC range | Implemented, Phase 4 |
 | `/api/courses/:courseId/reviews` | GET/POST | Create/list course reviews | Bearer; enrollment for writes | Implemented, partial; moderation remains |
 | `/api/notifications` | GET | List current user's notifications | Bearer; self-scoped | Implemented, partial |
-| `/api/analytics/student` | GET | Student summary | Bearer student; JWT identity | Implemented, partial |
-| `/api/analytics/instructor` | GET | Instructor summary | Bearer instructor/admin | Implemented, partial |
+| `/api/analytics/student` | GET | Student summary, funnel, courses, assessments, deadlines, activity | Bearer student; JWT identity; bounded UTC range/pagination | Implemented, Phase 4 |
+| `/api/analytics/instructor` | GET | Owned-course summary, active learners, funnel, grades, backlog, trends | Bearer instructor/admin; admin may target one instructor; bounded UTC range/pagination | Implemented, Phase 4 |
+
+Active learners count distinct users with an enrollment, lesson-progress update,
+submitted assignment, or submitted quiz event in the requested UTC range.
+Enrollment funnel stages are matched by canonical `enrollmentId`, not merely
+course ID.
+
+## Certificate APIs (Phase 4, implemented)
+
+| Endpoint | Method | Purpose | Auth/authorization and validation | Status |
+|---|---|---|---|---|
+| `/api/certificates` | POST | Issue a certificate for the authenticated student's course | Bearer student; canonical enrollment and full completion required | Implemented |
+| `/api/certificates/mine` | GET | List the current user's certificates | Bearer student; self-scoped, paginated | Implemented |
+| `/api/certificates/mine/:certificateId` | GET | View one private certificate | Bearer student; self-scoped; invalid ID rejected | Implemented |
+| `/api/certificates/:verificationId/verify` | GET | Minimal public verification metadata | Public; no student identity, grades, or evidence | Implemented |
+
+Certificate errors use the same stable envelope as assessment APIs:
+`{ "success": false, "code": "...", "message": "...", "details": [...] }`.
+Missing requirements return `409 CERTIFICATE_NOT_ELIGIBLE`; duplicate issuance
+returns the existing certificate with `alreadyIssued: true`.
 
 ### Assessment response and error behavior
 

@@ -93,6 +93,22 @@ video entitlement remain separate roadmap work.
   response.
 - Instructor course analytics use canonical Enrollment and assessment records,
   not client-provided student lists.
+- Completion funnel starts are matched by canonical enrollment ID so one
+  student's activity cannot inflate other students' course progress.
+- Active learner aggregates count distinct users with a canonical enrollment,
+  progress update, submitted assignment, or submitted quiz event in range.
+- Student analytics derives identity from the JWT and never accepts a query
+  `userId`; instructor analytics ignores query `instructorId` unless the caller
+  is an admin. Course analytics checks ownership before returning data.
+- Analytics revenue is summed only from confirmed, non-refunded `Order` records;
+  `Course.students` is never used for enrollment or revenue totals.
+- Public certificate verification exposes only verification ID, validity,
+  course title snapshot, issue date, and template version. Learner identity,
+  email, grades, evidence, and submissions are excluded by an explicit server
+  projection.
+- Certificates are immutable after issuance (unique verification ID,
+  enrollment ID, and `(userId, courseId)` indexes); only server status changes
+  are permitted.
 - Public catalog/details projections omit student PII and module internals, and
   include lesson media/content only for explicit free previews. Enrolled users
   can receive course lesson URLs after a canonical Enrollment check.
@@ -132,7 +148,7 @@ Required controls:
 - Provider no-training terms when available.
 - Data retention/deletion policy.
 - Chat and AI source access by enrollment.
-- Public certificate data should be minimal.
+- Public certificate data is minimal by server projection, not client filtering.
 
 ## Role Security
 
