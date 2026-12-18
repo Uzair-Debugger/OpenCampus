@@ -193,7 +193,7 @@ function StudentViewCourseDetailsPage() {
         <p className="text-xl mb-4">{studentViewCourseDetails?.subtitle}</p>
         <div className="flex items-center space-x-4 mt-2 text-sm">
           <span>Created By {studentViewCourseDetails?.instructorName}</span>
-          <span>Created On {studentViewCourseDetails?.date.split("T")[0]}</span>
+          <span>Created On {studentViewCourseDetails?.date?.split("T")[0]}</span>
           <span className="flex items-center">
             <Globe className="mr-1 h-4 w-4" />
             {studentViewCourseDetails?.primaryLanguage}
@@ -208,7 +208,7 @@ function StudentViewCourseDetailsPage() {
             </CardHeader>
             <CardContent>
               <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {studentViewCourseDetails?.objectives
+                {(studentViewCourseDetails?.objectives || "")
                   .split(",")
                   .map((objective, index) => (
                     <li key={index} className="flex items-start">
