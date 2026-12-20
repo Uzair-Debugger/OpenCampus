@@ -2,9 +2,9 @@
 
 async function request(path, options = {}) {
   try {
-    const { data } = await options.method
+    const { data } = await (options.method
       ? axiosInstance.request({ url: path, ...options })
-      : axiosInstance.get(path);
+      : axiosInstance.get(path));
     return data;
   } catch (error) {
     const code = error?.response?.data?.code || "NETWORK_ERROR";
