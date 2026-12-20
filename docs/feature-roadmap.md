@@ -391,7 +391,7 @@ Feature IDs are reused in `implementation-status.md`.
 - Source IDs are returned for RAG answers.
 - Core LMS works if provider is unavailable.
 
-**Status:** Not Started
+**Status:** Implemented in code (83 server tests and client production build pass; MongoDB/provider/browser verification pending). Instructor draft tools, RAG ingestion/retrieval/chat, study modes, flashcards, deterministic search/recommendations, and provider/usage controls were added. Live classroom and real-time messaging remain out of scope.
 
 ## Phase 6: Live and Realtime Extensions
 

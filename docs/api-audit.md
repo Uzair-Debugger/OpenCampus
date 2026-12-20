@@ -193,3 +193,31 @@ response for authentication checks.
 6. Remove `console.log` and log sanitized correlation IDs.
 7. Add idempotency for order capture and media delete.
 8. Add CORS origin allowlist and provider callback verification.
+
+## Phase 5 AI APIs
+
+All AI routes are mounted under `/api/ai` and require a bearer token.
+Instructor routes additionally require instructor/admin role and course
+ownership. Student chat/history routes require canonical enrollment. Student
+identity is always taken from the JWT.
+
+| Endpoint | Method | Auth/authorization | Purpose | Status |
+|---|---|---|---|---|
+| `/api/ai/courses/:courseId/ingest/lesson` | POST | Owner/Admin | Index course/lesson text for retrieval | Implemented |
+| `/api/ai/courses/:courseId/ingest/document` | POST | Owner/Admin | Index allowlisted document text (`text/plain`, Markdown, HTML, JSON) | Implemented |
+| `/api/ai/courses/:courseId/summaries` | POST | Owner/Admin | Generate an instructor-reviewed summary draft | Implemented |
+| `/api/ai/courses/:courseId/quiz-drafts` | POST | Owner/Admin | Generate a schema-validated quiz draft | Implemented |
+| `/api/ai/courses/:courseId/drafts/:kind` | POST | Owner/Admin | Generate outline/assignment/rubric drafts | Implemented |
+| `/api/ai/courses/:courseId/flashcards` | POST | Owner/Admin | Generate deduplicated flashcard drafts | Implemented |
+| `/api/ai/courses/:courseId/drafts` | GET | Owner/Admin | List AI drafts for a course | Implemented |
+| `/api/ai/courses/:courseId/drafts/:draftId/review` | PATCH | Owner/Admin | Approve or reject a draft (human review gate) | Implemented |
+| `/api/ai/courses/:courseId/chat` | POST | Enrolled student or Owner/Admin | Course-scoped RAG answer with citations and source IDs | Implemented |
+| `/api/ai/courses/:courseId/chat/history` | GET/DELETE | Enrolled student or Owner/Admin | Read/delete own short chat history | Implemented |
+| `/api/ai/courses/:courseId/chat/:messageId/report` | POST | Enrolled student or Owner/Admin | Report an assistant answer | Implemented |
+| `/api/ai/search` | GET | Authenticated | Published-course keyword/hybrid fallback search | Implemented baseline |
+| `/api/ai/recommendations` | GET | Student | Deterministic affinity recommendations | Implemented |
+
+AI errors use the stable envelope with codes such as `AI_QUOTA_EXCEEDED`,
+`AI_TIMEOUT`, `AI_MODERATION`, `AI_INVALID_OUTPUT`, `AI_NOT_CONFIGURED`,
+`ENROLLMENT_REQUIRED`, and `FORBIDDEN`. Provider outages produce AI-route
+errors only; no core LMS route depends on an AI provider call.

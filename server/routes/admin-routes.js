@@ -16,6 +16,7 @@ const { errorResponse } = require("../middleware/http-middleware");
 const { recordAuditEvent } = require("../services/audit-service");
 const { createNotification } = require("../services/notification-service");
 const { getPublicationFields } = require("../services/course-visibility");
+const { syncCourseResourceVisibility } = require("../services/ai/ai-service");
 const analyticsController = require("../controllers/analytics-controller");
 
 const router = express.Router();
@@ -308,6 +309,7 @@ router.patch("/courses/:id/moderation", validateObjectIdParam("id"), async (req,
       action,
     };
     await course.save();
+    await syncCourseResourceVisibility(course._id, course.status === "published").catch(() => {});
 
     await recordAuditEvent({
       actor: req.user,
@@ -370,6 +372,7 @@ router.patch("/courses/:id/publish", validateObjectIdParam("id"), async (req, re
       action,
     };
     await course.save();
+    await syncCourseResourceVisibility(course._id, course.status === "published").catch(() => {});
     await recordAuditEvent({
       actor: req.user,
       action: desired === "published" ? "course.published" : "course.unpublished",

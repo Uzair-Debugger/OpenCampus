@@ -3,6 +3,7 @@ const Enrollment = require("../../models/Enrollment");
 const { getPublicationFields } = require("../../services/course-visibility");
 const { recordAuditEvent } = require("../../services/audit-service");
 const { createNotification } = require("../../services/notification-service");
+const { syncCourseResourceVisibility } = require("../../services/ai/ai-service");
 
 const allowedCourseFields = [
   "title", "category", "level", "primaryLanguage", "subtitle", "description",
@@ -213,6 +214,7 @@ const updateCourseByID = async (req, res) => {
 
     const updatedCourse = await Course.findByIdAndUpdate(id, updateData, { new: true, runValidators: true });
     if (!updatedCourse) return res.status(404).json({ success: false, message: "Course not found!" });
+    await syncCourseResourceVisibility(updatedCourse._id, nextStatus === "published").catch(() => {});
 
     if (nextStatus !== currentStatus) {
       await recordAuditEvent({

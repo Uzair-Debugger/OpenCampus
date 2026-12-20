@@ -134,7 +134,7 @@ Run:
 
 ## Current Test Status
 
-- Backend Node tests (67 passing) cover authentication/authorization middleware,
+- Backend Node tests (83 passing) cover authentication/authorization middleware,
   assessment service validation/scoring/result privacy, Mongoose schema/index
   validation, and unauthenticated assessment endpoint rejection.
 - Phase 4 automated tests cover UTC date-only ranges, inclusive end-of-day
@@ -179,3 +179,27 @@ Still required with a dedicated MongoDB test database and Cloudinary mock:
 - Browser verification of draft/publish/archive, course module editing,
   instructor inbox/grading, student resubmission, timed quiz, and released
   result states.
+
+## Phase 5 Focused Coverage
+
+Automated coverage added:
+
+- Provider adapter JSON schema validation, invalid JSON rejection, timeout,
+  quota classification and retry, moderation mapping, and secret redaction.
+- AI routes reject unauthenticated chat/history/generation/search requests
+  before any provider call.
+- Prompt-injection phrase detection, chunk offset/hash preservation, and source
+  citation metadata completeness.
+- Draft schema fields for course/source/owner traceability and review status.
+- Quota events are recorded before provider work and include `quota_exceeded`
+  status in `AiUsage`.
+
+Still required with a dedicated MongoDB test database and provider sandbox:
+
+- Owner/non-owner instructor generation and review attempts.
+- Student enrollment and cross-course retrieval isolation with real indexed
+  chunks, including unpublished/deleted resource exclusion.
+- Full RAG answer citation completeness from provider output.
+- Live provider quota, moderation, timeout, and retry behavior.
+- Browser verification of AI loading/error/quota/moderation states, draft
+  review, chat reporting, and insufficient-context messaging.
