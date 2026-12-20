@@ -389,16 +389,31 @@ async function ingestCourseDocument({ course, user, title, text, lessonId = "", 
 }
 
 async function retrieveRelevantChunks({ courseId, question, lessonId = "", limit = 6 }) {
-  const filter = { courseId: new mongoose.Types.ObjectId(String(courseId)), isActive: true };
-  if (lessonId) filter.lessonId = String(lessonId);
+  const objectCourseId = new mongoose.Types.ObjectId(String(courseId));
 
-  // Only active resources belonging to published-visible resources are retrievable.
-  const activeResources = await AiResource.find({ courseId, status: "indexed", isPublishedVisible: true, ...(lessonId ? { lessonId } : {}) }).select("_id").lean();
-  const resourceIds = activeResources.map((r) => r._id);
-  if (!resourceIds.length) return [];
-  filter.resourceId = { $in: resourceIds };
+  async function loadCandidates(scopedLessonId) {
+    const filter = { courseId: objectCourseId, isActive: true };
+    if (scopedLessonId) filter.lessonId = String(scopedLessonId);
 
-  const candidates = await AiResourceChunk.find(filter).select("_id resourceId courseId lessonId chunkIndex text startOffset endOffset embedding sourceTitle sourceType").limit(200).lean();
+    // Only active resources belonging to published-visible resources are retrievable.
+    const activeResources = await AiResource.find({
+      courseId,
+      status: "indexed",
+      isPublishedVisible: true,
+      ...(scopedLessonId ? { lessonId: scopedLessonId } : {}),
+    }).select("_id").lean();
+    const resourceIds = activeResources.map((r) => r._id);
+    if (!resourceIds.length) return [];
+    filter.resourceId = { $in: resourceIds };
+    return AiResourceChunk.find(filter).select("_id resourceId courseId lessonId chunkIndex text startOffset endOffset embedding sourceTitle sourceType").limit(200).lean();
+  }
+
+  let candidates = await loadCandidates(lessonId);
+  if (!candidates.length && lessonId) {
+    // A lesson may not have its own indexed resource. Fall back to course-wide
+    // chunks rather than telling the student there is no context at all.
+    candidates = await loadCandidates("");
+  }
   if (!candidates.length) return [];
 
   let queryEmbedding = null;
