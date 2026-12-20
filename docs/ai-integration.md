@@ -754,3 +754,49 @@ Before enabling a paid provider in production:
 - Provider output is schema-validated.
 - Instructor or student-facing outputs have review and reporting flows.
 - A provider outage does not block core LMS workflows.
+
+## Phase 5 Implementation Update (2026-12-20)
+
+Phase 5 implemented the low-risk instructor tools first, then RAG
+ingestion/retrieval/chat, then search/recommendations. The implemented scope
+stays within the server-side adapter boundary defined in ADR-006 and follows
+ADR-007 for deterministic discovery.
+
+### Implemented boundaries
+
+- `server/config/ai-config.js` selects the provider/model and limits from
+  server environment variables. `server/services/ai/provider-adapter.js` is the
+  only provider HTTP boundary and never returns credentials to callers.
+- `server/services/ai/ai-service.js` enforces course ownership for instructor
+  generation and canonical Enrollment/published-course access for student
+  study/chat. It records `AiUsage` events with tokens, latency, cost metadata,
+  status, and error codes.
+- `AiDraft` stores generated summaries, quizzes, outlines, assignments,
+  rubrics, and flashcards as drafts with source IDs and creator metadata.
+  Normal LMS content is not mutated until an owner/admin explicitly approves a
+  draft; no AI auto-publish path exists.
+- `AiResource` and `AiResourceChunk` store extracted text, offsets, checksums,
+  active state, source metadata, and optional embeddings. Publish/unpublish
+  transitions call `syncCourseResourceVisibility` so unavailable content is
+  excluded from retrieval.
+- RAG retrieval filters by course ID, active chunks, and published-visible
+  resources. The chat prompt treats source content as untrusted data, refuses
+  assessment-answer requests, cites source IDs, and states insufficient context
+  when retrieval is weak.
+- `AiChatMessage` retains only the user/assistant content needed for a short
+  course-scoped history, citations, and status. Users can clear their own
+  history and report assistant messages.
+- Semantic search is currently a published-course keyword/filter baseline with
+  optional embedding support and safe fallback. Recommendations are
+  deterministic category/level affinity from canonical Enrollment/Course data
+  and exclude inaccessible or already-enrolled courses.
+
+### Deferred within LMS-15
+
+- No live classroom, WebSocket, or real-time messaging feature was added.
+- No external vector database was added; MongoDB-compatible chunk retrieval is
+  used, with embeddings optional.
+- No background queue/Redis was introduced (ADR-005); indexing is synchronous
+  and bounded by text/chunk limits.
+- Course metadata embeddings are not stored yet; semantic search remains a
+  keyword-first hybrid fallback until query volume justifies the added index.

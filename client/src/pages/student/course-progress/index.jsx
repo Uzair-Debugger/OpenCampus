@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VideoPlayer from "@/components/video-player";
+import AiAssistantPanel from "@/components/ai/ai-assistant-panel";
 import { StudentContext } from "@/context/student-context";
 import {
   getCurrentCourseProgressService,
@@ -221,7 +222,7 @@ function StudentViewCourseProgressPage() {
           }`}
         >
           <Tabs defaultValue="content" className="h-full flex flex-col">
-            <TabsList className="grid bg-[#1c1d1f] w-full grid-cols-2 p-0 h-14">
+            <TabsList className="grid bg-[#1c1d1f] w-full grid-cols-3 p-0 h-14">
               <TabsTrigger
                 value="content"
                 className="rounded-none h-full text-slate-300 hover:text-white data-[state=active]:bg-slate-700 data-[state=active]:text-white"
@@ -233,6 +234,12 @@ function StudentViewCourseProgressPage() {
                 className="rounded-none h-full text-slate-300 hover:text-white data-[state=active]:bg-slate-700 data-[state=active]:text-white"
               >
                 Overview
+              </TabsTrigger>
+              <TabsTrigger
+                value="ai"
+                className="rounded-none h-full text-slate-300 hover:text-white data-[state=active]:bg-slate-700 data-[state=active]:text-white"
+              >
+                AI Assistant
               </TabsTrigger>
             </TabsList>
             <TabsContent value="content">
@@ -272,6 +279,9 @@ function StudentViewCourseProgressPage() {
                   </p>
                 </div>
               </ScrollArea>
+            </TabsContent>
+            <TabsContent value="ai" className="flex-1 overflow-hidden">
+              <AiAssistantPanel courseId={id} lessonId={currentLecture?._id || ""} />
             </TabsContent>
           </Tabs>
         </div>

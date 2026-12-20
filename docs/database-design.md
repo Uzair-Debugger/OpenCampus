@@ -182,3 +182,37 @@ completion evidence date is the latest required completion event.
 4. Existing `fileUrl` values are preserved as `legacyFileUrl`; they may remain
    public provider URLs and are not converted to private Cloudinary assets.
 5. Do not remove legacy fields until backfill and access checks are complete.
+
+## Phase 5 AI Entities
+
+- `AiUsage` records feature-level provider calls with user/course scope, status,
+  prompt/completion/total tokens, estimated cost, latency, provider/model,
+  idempotency key, request metadata, and error code. Indexes support user and
+  course daily-limit queries.
+- `AiDraft` records instructor-facing AI drafts (`summary`, `quiz`, `outline`,
+  `assignment`, `rubric`, `flashcards`) with `draft|approved|rejected` status,
+  source IDs/refs, creator/reviewer, provider/model, prompt version, input
+  checksum, and idempotency key. Approval metadata is stored on the draft; AI
+  output never writes directly into published Course content.
+- `AiResource` records the indexed course source (course, optional lesson,
+  createdBy, title, source type/ref, MIME/original name, checksum, text, status,
+  publish-visibility flag, metadata, and errors).
+- `AiResourceChunk` records chunk text, hash, offsets, course/lesson/source IDs,
+  optional embedding/model, active flag, and source title/type. It has a unique
+  `(resourceId, chunkIndex)` index and course/active indexes for scoped
+  retrieval.
+- `AiChatMessage` records minimal course/user-scoped chat turns with role,
+  content, mode, source IDs, citations, status, and provider/model. Users can
+  delete their own course history and report assistant messages.
+
+### AI Indexes and Integrity Rules
+
+- Retrieval requires course ID match, active chunk, and an active indexed
+  resource whose `isPublishedVisible` flag is true.
+- Course publish/unpublish calls `syncCourseResourceVisibility` to deactivate
+  chunks for unpublished courses and reactivate only chunks belonging to
+  indexed resources when published.
+- Re-ingesting a lesson/source deactivates older resources/chunks so stale
+  content is not retrieved.
+- All generation endpoints accept an optional idempotency key; repeated
+  requests return the existing draft when available.

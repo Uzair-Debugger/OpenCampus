@@ -74,10 +74,11 @@ not implemented in Phase 4.
 | LMS-13 | Rate limits/account lockout | P0 | Not Started | Redis optional | LMS-13 |
 | LMS-14 | Completion certificates | P2 | Tested | Completion policy/storage | `server/models/Certificate.js`, `server/services/certificate-service.js`, `client/src/pages/student/certificates` |
 | LMS-14 | Public verification | P2 | Tested | Certificate ID | `/api/certificates/:verificationId/verify`, `client/src/pages/certificate-verification` |
-| LMS-15 | AI lesson summaries | P2 | Not Started | Lesson text/provider adapter | `ai-integration.md` |
-| LMS-15 | RAG course assistant | P2 | Not Started | Chunks/embeddings/enrollment | `ai-integration.md` |
-| LMS-15 | AI quiz/flashcards | P2 | Not Started | Lesson content/provider | `ai-integration.md` |
-| LMS-15 | Semantic search/recommendations | P3 | Not Started | Search metadata/event data | `ai-integration.md` |
+| LMS-15 | AI provider/config adapter and usage controls | P2 | Implemented | Server-only provider credentials | `server/services/ai/provider-adapter.js`, `server/config/ai-config.js`, `server/models/AiUsage.js` |
+| LMS-15 | AI lesson summaries/instructor drafts | P2 | Implemented | Lesson text/provider adapter, course ownership | `server/services/ai/ai-service.js`, `server/routes/ai-routes.js`, `server/models/AiDraft.js` |
+| LMS-15 | RAG course assistant | P2 | Implemented | Chunks/embeddings/enrollment | `server/models/AiResource.js`, `AiResourceChunk.js`, `AiChatMessage.js`, `server/routes/ai-routes.js` |
+| LMS-15 | AI quiz/flashcards | P2 | Implemented | Lesson content/provider; human review | `server/models/AiDraft.js`, `server/services/ai/ai-service.js`, `client/src/components/ai/ai-assistant-panel.jsx` |
+| LMS-15 | Semantic search/recommendations | P3 | Implemented (baseline) | Search metadata/event data | `server/services/ai/ai-service.js`, `server/routes/ai-routes.js` |
 | LMS-16 | Backend middleware tests | P0 | Tested | Node test runner | `server/test/auth-middleware.test.js` |
 | LMS-16 | Backend API smoke tests | P0 | Tested | Node test runner | `server/test/api-smoke.test.js` |
 | LMS-16 | Frontend unit/component tests | P1 | Not Started | Test runner | `testing-strategy.md` |
@@ -158,6 +159,49 @@ not implemented in Phase 4.
   authorization, and UTC range tests. `cd client && npm run build` passes.
   MongoDB-backed integration, live Stripe, and browser verification remain
   recommended before production deployment.
+
+## Phase 5 Implementation Evidence
+
+- All AI provider calls are server-side behind `openai-compatible` HTTP adapter
+  in `server/services/ai/provider-adapter.js`. Credentials are read only from
+  server environment variables; no key, prompt, or provider payload is sent to
+  React. The adapter enforces timeout, retry/backoff, quota/auth/moderation and
+  provider error mapping, JSON extraction, schema validation, token and
+  estimated-cost usage, and secret redaction in error messages.
+- `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_EMBEDDING_MODEL`, `AI_BASE_URL`,
+  timeouts, limits, and quotas are configured in `server/config/ai-config.js`
+  and documented in `server/.env.example`. Core LMS routes remain available
+  when AI is not configured or a provider times out.
+- Instructor-only draft endpoints cover lesson summaries, quiz drafts, course
+  outline/assignment/rubric drafts, and flashcards. Every draft stores course,
+  source IDs/refs, creator, provider/model, prompt version, input checksum, and
+  an optional idempotency key. Drafts default to `draft`; only an owner/admin
+  may approve or reject, and AI output does not create published course content
+  automatically.
+- RAG ingestion indexes supported text, markdown, HTML, and JSON content from
+  course lessons and instructor document text. Chunk records preserve offsets,
+  text hashes, source titles/types, course/lesson IDs, active state, and
+  embeddings when configured. Course publish/unpublish transitions synchronize
+  resource visibility and chunk activation. Re-ingesting the same lesson/source
+  deactivates stale resources/chunks.
+- Course chat, explain-simple, examples, practice, and review modes require
+  canonical enrollment or owner/admin access, retrieve only active indexed
+  chunks from published-visible resources in the requested course, and return
+  source IDs/citations. Unsupported context returns an explicit insufficient
+  context response; assessment-answer requests are refused. Chat history is
+  user/course-scoped and supports clear and report actions. Uploaded content is
+  treated as untrusted data in system prompts and prompt-injection patterns
+  have focused tests.
+- Semantic search is currently a published-course keyword/filter baseline with
+  an optional embedding call and safe fallback. Recommendations are
+  deterministic category/level affinity derived from canonical Enrollment and
+  Course data, excluding enrolled/unpublished courses.
+- Automated checks: `cd server && npm test` passes 83/83, including provider
+  schema/timeout/quota/moderation/secret-redaction tests, AI route auth tests,
+  prompt-injection/chunk/citation tests, and existing ownership/analytics
+  suites. `cd client && npm run build` passes. MongoDB-backed RAG retrieval,
+  live provider credentials, and browser workflows remain recommended before
+  production deployment.
 
 ## Phase 2 Implementation Evidence
 

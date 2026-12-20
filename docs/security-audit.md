@@ -207,3 +207,40 @@ The frontend is not the security boundary. Every API must enforce these rules.
 10. Invalid/oversized upload is rejected.
 11. XSS/prompt-injection content cannot become system instructions.
 12. Audit event exists for role/status/course moderation changes.
+
+## Phase 5 Security Evidence
+
+- Provider credentials are read only from server environment configuration; no
+  API key, provider secret, raw prompt, or hidden system instruction is returned
+  by an API or included in React bundles.
+- All `/api/ai` routes require JWT authentication. Instructor generation and
+  ingestion require instructor/admin role plus course ownership; student chat
+  requires canonical Enrollment and a published/available course.
+- RAG retrieval is filtered by requested `courseId`, active indexed resources,
+  published visibility, and active chunks, preventing cross-course or private
+  resource retrieval. Optional `lessonId` is applied as an additional filter.
+- AI-generated course content is always stored as `AiDraft(status="draft")`.
+  Only an owner/admin review action changes draft status; there is no route that
+  converts AI output directly into published Course modules/lessons,
+  assignments, or quizzes.
+- Provider errors are mapped to stable codes (`AI_TIMEOUT`,
+  `AI_PROVIDER_QUOTA`, `AI_MODERATION`, `AI_INVALID_OUTPUT`, etc.). Error text
+  is redacted for API keys and bearer tokens. Provider failures are isolated to
+  AI routes; core LMS routes do not call the provider.
+- Usage and cost metadata are persisted in `AiUsage`, including quota-exceeded
+  events. Structured output is schema-validated before persistence.
+- Chat history is scoped by `courseId + userId`; users can delete their own
+  history and report their own assistant messages. Assessment-answer requests
+  are refused and retrieved course content is treated as untrusted data rather
+  than instructions.
+- Automated tests cover unauthenticated AI routes, provider timeout/quota/
+  moderation/invalid JSON, secret redaction, prompt-injection detection, chunk
+  metadata/citations, and quota auditing.
+
+### Additional AI Runtime Checks
+
+- Use a dedicated low-cost provider key and budget before enabling live generation.
+- Verify live provider no-training/data-retention terms and moderation behavior.
+- Verify Mongo-backed cross-course retrieval isolation with real indexed chunks.
+- Confirm browser behavior for draft review, insufficient-context messages,
+  quota/timeout states, and chat reporting.
