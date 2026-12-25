@@ -29,18 +29,22 @@ function CourseSettings() {
       try {
         const response = await mediaUploadService(
           imageFormData,
-          setMediaUploadProgressPercentage
+          setMediaUploadProgressPercentage,
         );
         if (response?.success && response.data?.url) {
           setCourseLandingFormData({
             ...courseLandingFormData,
-            image: response.data.url,
+            image: response.data.secure_url || response.data.url,
           });
         } else {
           throw new Error("Image upload returned an invalid response.");
         }
       } catch (error) {
-        setUploadError(error?.response?.data?.message || error?.message || "Image upload failed.");
+        setUploadError(
+          error?.response?.data?.message ||
+            error?.message ||
+            "Image upload failed.",
+        );
       } finally {
         setMediaUploadProgress(false);
       }
@@ -50,7 +54,7 @@ function CourseSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Course Settings</CardTitle>
+        <CardTitle>Choose a cover or upload an image</CardTitle>
       </CardHeader>
       <div className="p-4">
         {mediaUploadProgress ? (
@@ -61,11 +65,48 @@ function CourseSettings() {
         ) : null}
       </div>
       <CardContent>
-        {uploadError && <p role="alert" className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-red-800">{uploadError}</p>}
-        {courseLandingFormData?.image && <img src={courseLandingFormData.image} alt="Course thumbnail preview" className="mb-4 max-h-64 rounded object-cover" />}
+        {uploadError && (
+          <p
+            role="alert"
+            className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-red-800"
+          >
+            {uploadError}
+          </p>
+        )}
+        <div className="covers">
+          {Array.from({ length: 7 }, (_, i) => "/campus/" + i + ".svg").map(
+            (image, i) => (
+              <button
+                key={image}
+                type="button"
+                aria-pressed={courseLandingFormData.image === image}
+                onClick={() =>
+                  setCourseLandingFormData((prev) => ({ ...prev, image }))
+                }
+              >
+                <img src={image} alt={"Select cover " + (i + 1)} />
+              </button>
+            ),
+          )}
+        </div>
+        {courseLandingFormData?.image && (
+          <img
+            src={courseLandingFormData.image}
+            alt="Course thumbnail preview"
+            className="mb-4 max-h-64 rounded object-cover"
+          />
+        )}
         <div className="flex flex-col gap-3">
-          <Label>{courseLandingFormData?.image ? "Replace Course Image" : "Upload Course Image"}</Label>
-          <Input onChange={handleImageUploadChange} type="file" accept="image/*" />
+          <Label>
+            {courseLandingFormData?.image
+              ? "Replace Course Image"
+              : "Upload Course Image"}
+          </Label>
+          <Input
+            onChange={handleImageUploadChange}
+            type="file"
+            accept="image/*"
+          />
         </div>
       </CardContent>
     </Card>

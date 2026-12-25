@@ -8,7 +8,7 @@ const Submission = require("../models/Submission");
 const Quiz = require("../models/Quiz");
 const QuizAttempt = require("../models/QuizAttempt");
 const Notification = require("../models/Notification");
-const { flattenCourseLessons } = require("./course-content");
+const { courseLessonStats } = require("./course-content");
 const { isAssignmentComplete, isQuizComplete } = require("./completion-rules");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -193,23 +193,9 @@ function paginate(items, pagination) {
 async function getCourseMap(courseIds) {
   if (!courseIds.length) return new Map();
   const courses = await Course.find({ _id: { $in: courseIds } })
-    .select("title image instructorId instructorName status pricing")
+    .select("title image instructorId instructorName status pricing modules.lessons._id curriculum._id")
     .lean();
   return new Map(courses.map((course) => [String(course._id), course]));
-}
-
-function courseLessonStats(course, progressForCourse) {
-  const lessons = flattenCourseLessons(course || {});
-  const completedLessonIds = new Set(
-    progressForCourse.filter((item) => item.completed).map((item) => String(item.lessonId))
-  );
-  const completed = lessons.filter((lesson) => completedLessonIds.has(String(lesson._id))).length;
-  return {
-    lessonsRequired: lessons.length,
-    lessonsCompleted: completed,
-    percentComplete: percentage(completed, lessons.length),
-    lessons,
-  };
 }
 
 async function getStudentAnalytics({ userId, query = {} }) {
