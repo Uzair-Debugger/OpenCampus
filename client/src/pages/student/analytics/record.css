@@ -1,0 +1,266 @@
+.record {
+  background: #faf9f5;
+  min-height: 100svh;
+  padding: 32px 0 72px;
+  font-variant-numeric: tabular-nums;
+}
+.record .campus-wrap {
+  max-width: 1060px;
+}
+.campus.record nav {
+  display: flex;
+  justify-content: start;
+  gap: 32px;
+  border-bottom: 1px solid var(--rule);
+  margin: 8px 0 32px;
+}
+.record nav a {
+  padding: 14px 0;
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 3px solid transparent;
+}
+.record nav .active {
+  border-color: var(--pine);
+}
+.record .columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: 6%;
+  align-items: start;
+}
+.record h2 {
+  font-size: 27px;
+  line-height: 1.3;
+}
+.record .sheet {
+  padding: 26px;
+  background: var(--paper);
+  border-radius: 15px;
+  border: 1px solid var(--rule);
+}
+.record .line,
+.record .entry,
+.record .line a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.record .line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.record .line a {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  min-height: 44px;
+}
+.record .entry {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.record .entry img {
+  width: 100px;
+  height: 75px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.record .grow {
+  flex: 1;
+  min-width: 0;
+}
+.record svg {
+  flex-shrink: 0;
+}
+.record p,
+.record dt {
+  font-size: 14px;
+  color: var(--secondary);
+  margin-top: 5px;
+}
+.record strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+.record time {
+  display: grid;
+  text-align: center;
+  color: #765219;
+  background: #f5ebd6;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 6px;
+  min-width: 50px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.record time b {
+  font-size: 20px;
+  line-height: 1.25;
+}
+.record dl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 40px;
+  padding: 0 0 26px;
+  border-bottom: 1px solid var(--rule);
+}
+.record dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  border-left: 1px solid var(--rule);
+  padding-left: 14%;
+  justify-content: end;
+}
+.record dl div:first-child {
+  padding: 0;
+  border: 0;
+}
+.record dd {
+  font:
+    500 38px/1.1 "Source Serif 4 Variable",
+    serif;
+  letter-spacing: -0.035em;
+}
+.record .track {
+  background: #dfe6df;
+  border-radius: 9px;
+  height: 6px;
+  margin-top: 12px;
+}
+.record .track div {
+  background: #227460;
+  height: 100%;
+  border-radius: inherit;
+}
+.record label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  margin-top: 18px;
+  min-width: 0;
+}
+.record input {
+  border: 1px solid #abbdb4;
+  border-radius: 7px;
+  background: white;
+  font-weight: 400;
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 16px;
+}
+.record input:read-only:not([type="date"]) {
+  background: #efefea;
+}
+.record .sheet .line,
+.record .sheet .entry + p {
+  margin-top: 18px;
+}
+.record button.save {
+  padding: 0 18px;
+  background: var(--pine);
+  color: white;
+  border-radius: 7px;
+}
+.record button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.record .dial {
+  background: conic-gradient(#18715f var(--rate), #e0e8e1 0);
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+}
+.record .dial b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  width: 80px;
+  height: 80px;
+  font-size: 21px;
+}
+.record .period {
+  margin-top: 44px;
+}
+.record .period form {
+  justify-content: start;
+  align-items: end;
+  margin-bottom: 26px;
+}
+.record [role="alert"] {
+  color: #952f19;
+}
+@media (max-width: 850px) {
+  .record .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .record dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 12px;
+    margin-bottom: 26px;
+  }
+  .record dl div:nth-child(odd) {
+    padding: 0;
+    border: none;
+  }
+  .record dd {
+    font-size: 30px;
+  }
+  .record .period label {
+    width: 100%;
+    margin-top: 4px;
+  }
+  .record .period form {
+    margin-top: 14px;
+  }
+  .record .academic-banner {
+    background-size: 48% auto;
+    padding: 22px 18px;
+  }
+  .record h1 {
+    font-size: 30px;
+    line-height: 1.13;
+  }
+  .record nav {
+    gap: 22px;
+    margin-bottom: 24px;
+  }
+  .record h2 {
+    font-size: 23px;
+  }
+  .record .sheet {
+    padding: 18px;
+  }
+  .record .entry {
+    gap: 10px;
+    padding: 16px 0;
+  }
+  .record .entry img {
+    width: 58px;
+    height: 64px;
+  }
+  .record .entry img ~ svg {
+    display: none;
+  }
+  .record .line {
+    gap: 6px;
+  }
+  .record p,
+  .record dt {
+    font-size: 13px;
+  }
+  .record {
+    padding-top: 20px;
+  }
+}

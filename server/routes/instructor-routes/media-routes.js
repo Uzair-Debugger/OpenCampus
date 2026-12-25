@@ -38,6 +38,7 @@ function removeTempFile(file) {
 
 router.post("/upload", upload.single("file"), async (req, res) => {
   try {
+    if (!req.file) return res.status(400).json({ success:false, message:"Choose an image or video." });
     const result = await uploadMediaToCloudinary(req.file.path);
     removeTempFile(req.file);
     res.status(200).json({
@@ -58,7 +59,7 @@ router.delete("/delete/:id", async (req, res) => {
     if (!id) {
       return res.status(400).json({
         success: false,
-        message: "Assest Id is required",
+        message: "Asset Id is required",
       });
     }
     const ownedFilter = {
@@ -74,7 +75,7 @@ router.delete("/delete/:id", async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Assest deleted successfully from cloudinary",
+      message: "Asset deleted successfully from cloudinary",
     });
   } catch (e) {
     res.status(500).json({ success: false, message: "Error deleting file" });
@@ -83,6 +84,7 @@ router.delete("/delete/:id", async (req, res) => {
 
 router.post("/bulk-upload", upload.array("files", 10), async (req, res) => {
   try {
+    if (!req.files?.length) return res.status(400).json({ success:false, message:"Choose at least one video." });
     const uploadPromises = req.files.map((fileItem) =>
       uploadMediaToCloudinary(fileItem.path)
     );

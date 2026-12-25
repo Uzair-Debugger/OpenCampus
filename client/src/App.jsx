@@ -134,6 +134,8 @@ function App() {
           element={<StudentViewCourseProgressPage />}
         />
         <Route path="course/:id/assessments" element={<CourseAssessmentsPage />} />
+        <Route path="dashboard" element={<StudentAnalyticsPage view="dashboard" key="dashboard" />} />
+        <Route path="profile" element={<StudentAnalyticsPage view="profile" key="profile" />} />
         <Route path="analytics" element={<StudentAnalyticsPage />} />
         <Route path="certificates" element={<StudentCertificatesPage />} />
         <Route path="certificates/:certificateId" element={<CertificateViewPage />} />

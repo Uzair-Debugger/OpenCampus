@@ -173,8 +173,8 @@ export async function fetchAdminDashboardService() {
   return data;
 }
 
-export async function fetchAdminUsersService(page = 1, search = "") {
-  const { data } = await axiosInstance.get("/api/admin/users", { params: { page, search } });
+export async function fetchAdminUsersService(page = 1, search = "", filters = {}) {
+  const { data } = await axiosInstance.get("/api/admin/users", { params: { ...filters, page, search } });
   return data;
 }
 
@@ -406,5 +406,15 @@ export async function fetchMyCertificateService(certificateId) {
 
 export async function verifyCertificateService(verificationId) {
   const { data } = await axiosInstance.get(`/api/certificates/${encodeURIComponent(verificationId)}/verify`);
+  return data;
+}
+
+export async function updateStudentNameService(userName) {
+  const { data } = await axiosInstance.patch("/auth/profile", { userName });
+  return data;
+}
+
+export async function fetchRosterService() {
+  const { data } = await axiosInstance.get("/instructor/course/roster");
   return data;
 }

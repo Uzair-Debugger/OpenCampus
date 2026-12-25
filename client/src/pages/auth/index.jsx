@@ -1,20 +1,59 @@
-import CommonForm from "@/components/common-form";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { signInFormControls, signUpFormControls } from "@/config";
 import { AuthContext } from "@/context/auth-context";
-import { GraduationCap } from "lucide-react";
-import { useContext, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Presentation,
+} from "lucide-react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/source-serif-4/wght-italic.css";
+import "./auth.css";
 
-function AuthPage() {
-  const [activeTab, setActiveTab] = useState("signin");
+const roles = [
+  {
+    id: "student",
+    label: "Student",
+    hint: "Take courses",
+    icon: GraduationCap,
+  },
+  {
+    id: "instructor",
+    label: "Instructor",
+    hint: "Teach courses",
+    icon: Presentation,
+  },
+];
+
+export default function AuthPage() {
+  const [params, setParams] = useSearchParams();
+  const signup = params.get("mode") === "signup";
+  return (
+    <main className="entrance">
+      <div className="portico">
+        <div className="identity">
+          <img alt="" src="/campus/book-light.svg" />
+          OpenCampus
+        </div>
+        <div className="motto">
+          A place to learn.
+          <br />
+          <em>A place to teach.</em>
+        </div>
+      </div>
+      <AuthForm
+        key={signup ? "register" : "login"}
+        signup={signup}
+        registered={() => setParams({}, { replace: true })}
+      />
+    </main>
+  );
+}
+
+function AuthForm({ signup, registered }) {
   const {
     signInFormData,
     setSignInFormData,
@@ -27,112 +66,185 @@ function AuthPage() {
     authMessage,
     clearAuthFeedback,
   } = useContext(AuthContext);
+  const [data, setData] = signup
+    ? [signUpFormData, setSignUpFormData]
+    : [signInFormData, setSignInFormData];
+  const [visible, setVisible] = useState(false);
+  const [errors, setErrors] = useState({});
+  const password = useRef(null);
+  const heading = useRef(null);
+  const success = !signup && authMessage;
+  useEffect(() => {
+    document.title = (signup ? "Create account" : "Sign in") + " · OpenCampus";
+    if (success) password.current.focus();
+    else heading.current.focus({ preventScroll: true });
+    return () => {
+      document.title = "OpenCampus";
+    };
+  }, [signup, success]);
 
-  function handleTabChange(value) {
-    clearAuthFeedback();
-    setActiveTab(value);
+  function update(e) {
+    const { name, value } = e.target;
+    setData((old) => ({ ...old, [name]: value }));
+    setErrors((old) => ({ ...old, [name]: null }));
+    if (authError) clearAuthFeedback();
   }
-
-  function checkIfSignInFormIsValid() {
+  async function submit(event) {
+    event.preventDefault();
+    if (authLoading) return;
+    const invalid = {};
+    if (signup && !data.userName.trim()) invalid.userName = "Enter a username.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.userEmail.trim()))
+      invalid.userEmail = "Enter an email like name@example.com.";
+    if (!data.password) invalid.password = "Enter your password.";
+    else if (signup && data.password.length < 8)
+      invalid.password = "Use at least 8 characters.";
+    setErrors(invalid);
+    const first = Object.keys(invalid)[0];
+    if (first) {
+      event.currentTarget.elements.namedItem(first).focus();
+      return;
+    }
+    if (!signup) return handleLoginUser(event);
+    if (await handleRegisterUser(event)) registered();
+  }
+  function field(name, label, type, placeholder, autoComplete) {
+    const secret = name === "password";
+    const hint = secret && signup;
     return (
-      signInFormData &&
-      signInFormData.userEmail !== "" &&
-      signInFormData.password !== "" &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signInFormData.userEmail)
-    );
-  }
-
-  function checkIfSignUpFormIsValid() {
-    return (
-      signUpFormData &&
-      signUpFormData.userName !== "" &&
-      signUpFormData.userEmail !== "" &&
-      signUpFormData.password.length >= 8 &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(signUpFormData.userEmail)
-    );
-  }
-
-  return (
-    <div className="flex flex-col min-h-screen">
-      <header className="px-4 lg:px-6 h-14 flex items-center border-b">
-        <Link to={"/"} className="flex items-center justify-center">
-          <GraduationCap className="h-8 w-8 mr-4" />
-          <span className="font-extrabold text-xl">LMS LEARN</span>
-        </Link>
-      </header>
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Tabs
-          value={activeTab}
-          defaultValue="signin"
-          onValueChange={handleTabChange}
-          className="w-full max-w-md"
-        >
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="signin">Sign In</TabsTrigger>
-            <TabsTrigger value="signup">Sign Up</TabsTrigger>
-          </TabsList>
-          <TabsContent value="signin">
-            <Card className="p-6 space-y-4">
-              <CardHeader>
-                <CardTitle>Sign in to your account</CardTitle>
-                <CardDescription>
-                  Enter your email and password to access your account
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {authError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{authError}</p> : null}
-                {authMessage ? <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">{authMessage}</p> : null}
-                <CommonForm
-                  formControls={signInFormControls}
-                  buttonText={"Sign In"}
-                  formData={signInFormData}
-                  setFormData={setSignInFormData}
-                  isButtonDisabled={!checkIfSignInFormIsValid()}
-                  handleSubmit={handleLoginUser}
-                  isSubmitting={authLoading}
-                />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          <TabsContent value="signup">
-            <Card className="p-6 space-y-4">
-              <CardHeader>
-                <CardTitle>Create a new account</CardTitle>
-                <CardDescription>
-                  Enter your details to get started
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {authError ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{authError}</p> : null}
-                {authMessage ? <p role="status" className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-700">{authMessage}</p> : null}
-                <div className="grid gap-2">
-                  <label className="text-sm font-medium" htmlFor="role">Account type</label>
-                  <select
-                    id="role"
-                    className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-                    value={signUpFormData.role}
-                    onChange={(event) => setSignUpFormData({ ...signUpFormData, role: event.target.value })}
-                  >
-                    <option value="student">Student</option>
-                    <option value="instructor">Instructor</option>
-                  </select>
-                </div>
-                <CommonForm
-                  formControls={signUpFormControls}
-                  buttonText={"Sign Up"}
-                  formData={signUpFormData}
-                  setFormData={setSignUpFormData}
-                  isButtonDisabled={!checkIfSignUpFormIsValid()}
-                  handleSubmit={handleRegisterUser}
-                  isSubmitting={authLoading}
-                />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+      <div className="entry">
+        <label htmlFor={name}>{label}</label>
+        <div className="input-wrap">
+          <input
+            id={name}
+            name={name}
+            type={type}
+            ref={secret ? password : null}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            required
+            value={data[name]}
+            onChange={update}
+            aria-invalid={!!errors[name]}
+            aria-describedby={errors[name] || hint ? name + "-help" : undefined}
+          />
+          {secret && (
+            <button
+              className="reveal"
+              type="button"
+              aria-label={visible ? "Hide password" : "Show password"}
+              onClick={() => setVisible(!visible)}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </button>
+          )}
+        </div>
+        {errors[name] ? (
+          <p className="invalid" id={name + "-help"} role="alert">
+            {errors[name]}
+          </p>
+        ) : hint ? (
+          <p id="password-help" className="hint">
+            Use at least 8 characters.
+          </p>
+        ) : null}
       </div>
-    </div>
+    );
+  }
+  return (
+    <section className="entry-panel">
+      <div className="entry-content">
+        <h1 tabIndex={-1} ref={heading}>
+          {signup ? "Create your account" : "Welcome back"}
+        </h1>
+        <p>
+          {signup
+            ? "Choose how you’ll use OpenCampus."
+            : "Sign in to continue to OpenCampus."}
+        </p>
+        {success && (
+          <p className="success" role="status">
+            {success}
+          </p>
+        )}
+        <form onSubmit={submit} noValidate aria-busy={authLoading}>
+          <fieldset disabled={authLoading}>
+            {signup && (
+              <>
+                <fieldset className="role-choice">
+                  <legend>Account type</legend>
+                  {roles.map(({ id, label, hint, icon: Icon }) => (
+                    <label key={id}>
+                      <input
+                        type="radio"
+                        name="role"
+                        value={id}
+                        checked={data.role === id}
+                        onChange={update}
+                      />
+                      <Icon aria-hidden="true" />
+                      <span>
+                        {label}
+                        <small>{hint}</small>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                {field(
+                  "userName",
+                  "Username",
+                  "text",
+                  "Choose a username",
+                  "nickname",
+                )}
+              </>
+            )}
+            {field(
+              "userEmail",
+              "Email address",
+              "email",
+              "you@example.com",
+              signup ? "email" : "username",
+            )}
+            {field(
+              "password",
+              "Password",
+              visible ? "text" : "password",
+              signup ? "Create a password" : "Enter your password",
+              signup ? "new-password" : "current-password",
+            )}
+            {authError && (
+              <p className="invalid" role="alert">
+                {authError === "Invalid credentials"
+                  ? "Check your email and password and try again."
+                  : authError}
+              </p>
+            )}
+            <button className="enter" type="submit">
+              {authLoading
+                ? signup
+                  ? "Creating account…"
+                  : "Signing in…"
+                : signup
+                  ? "Create account"
+                  : "Sign in"}
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </fieldset>
+        </form>
+        <p className="switch">
+          {signup ? "Already have an account?" : "New to OpenCampus?"}{" "}
+          <Link
+            onClick={(e) => {
+              if (authLoading) e.preventDefault();
+              else clearAuthFeedback();
+            }}
+            to={signup ? "/auth" : "/auth?mode=signup"}
+          >
+            {signup ? "Sign in" : "Create an account"}
+          </Link>
+        </p>
+      </div>
+    </section>
   );
 }
-
-export default AuthPage;

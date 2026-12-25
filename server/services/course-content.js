@@ -37,4 +37,17 @@ function presentCourseForStudent(course, hasFullAccess = false) {
   return result;
 }
 
-module.exports = { flattenCourseLessons, presentCourseForStudent };
+function courseLessonStats(course, progressForCourse) {
+  const lessons = flattenCourseLessons(course || {});
+  const completedLessonIds = new Set(
+    progressForCourse.filter((item) => item.completed).map((item) => String(item.lessonId))
+  );
+  const completed = lessons.filter((lesson) => completedLessonIds.has(String(lesson._id))).length;
+  return {
+    lessonsRequired: lessons.length,
+    lessonsCompleted: completed,
+    percentComplete: lessons.length ? Math.round(100 * completed / lessons.length) : 0,
+  };
+}
+
+module.exports = { courseLessonStats, flattenCourseLessons, presentCourseForStudent };

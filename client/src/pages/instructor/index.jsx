@@ -1,119 +1,260 @@
-import InstructorCourses from "@/components/instructor-view/courses";
-import InstructorDashboard from "@/components/instructor-view/dashboard";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { useContext, useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import { AuthContext } from "@/context/auth-context";
-import { InstructorContext } from "@/context/instructor-context";
-import { fetchInstructorCourseListService } from "@/services";
-import { BarChart, Book, LineChart, LogOut } from "lucide-react";
-import { useCallback, useContext, useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-
-function InstructorDashboardpage() {
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { resetCredentials } = useContext(AuthContext);
-  const { instructorCoursesList, setInstructorCoursesList } =
-    useContext(InstructorContext);
-  const [loadingCourses, setLoadingCourses] = useState(true);
-  const [courseError, setCourseError] = useState("");
-
-  const fetchAllCourses = useCallback(async () => {
-    setLoadingCourses(true);
-    setCourseError("");
-    try {
-      const response = await fetchInstructorCourseListService();
-      if (response?.success) setInstructorCoursesList(response?.data);
-      else setCourseError(response?.message || "Courses could not be loaded.");
-    } catch (error) {
-      setCourseError(error?.response?.data?.message || error?.message || "Courses could not be loaded.");
-    } finally {
-      setLoadingCourses(false);
-    }
-  }, [setInstructorCoursesList]);
-
-  useEffect(() => {
-    fetchAllCourses();
-  }, [fetchAllCourses]);
-
-  const menuItems = [
-    {
-      icon: BarChart,
-      label: "Dashboard",
-      value: "dashboard",
-      component: <InstructorDashboard listOfCourses={instructorCoursesList} />,
-    },
-    {
-      icon: Book,
-      label: "Courses",
-      value: "courses",
-      component: <InstructorCourses listOfCourses={instructorCoursesList} />,
-    },
-    {
-      icon: LineChart,
-      label: "Analytics",
-      value: "analytics",
-      path: "/instructor/analytics",
-      component: null,
-    },
-    {
-      icon: LogOut,
-      label: "Logout",
-      value: "logout",
-      component: null,
-    },
-  ];
-
-  function handleLogout() {
-    resetCredentials();
-    sessionStorage.clear();
-  }
-
+import {
+  fetchInstructorAnalyticsService,
+  fetchInstructorCourseListService,
+  fetchRosterService,
+  deleteCourseService,
+} from "@/services";
+const home = "/instructor";
+const grading = (id) => home + "/course/" + id + "/assessments";
+function Roster({ rows }) {
+  const [page, go] = useState(0);
+  const [search, set] = useState("");
+  const [course, filter] = useState("");
+  const results = rows.filter(
+    (r) =>
+      (!course || r.courseId === course) &&
+      (r.name + " " + r.email).toLowerCase().includes(search.toLowerCase()),
+  );
   return (
-    <div className="flex h-full min-h-screen bg-gray-100">
-      <aside className="w-64 bg-white shadow-md hidden md:block">
-        <div className="p-4">
-          <h2 className="text-2xl font-bold mb-4">Instructor View</h2>
-          <nav>
-            {menuItems.map((menuItem) => (
-              <Button
-                className="w-full justify-start mb-2"
-                key={menuItem.value}
-                variant={
-                  activeTab === menuItem.value || location.pathname === menuItem.path
-                    ? "secondary"
-                    : "ghost"
-                }
-                onClick={() => {
-                  if (menuItem.value === "logout") return handleLogout();
-                  if (menuItem.path) return navigate(menuItem.path);
-                  setActiveTab(menuItem.value);
-                }}
-              >
-                <menuItem.icon className="mr-2 h-4 w-4" />
-                {menuItem.label}
-              </Button>
-            ))}
-          </nav>
+    <section>
+      <div className="bar">
+        <h2>Enrollments ({results.length})</h2>
+        <input
+          type="search"
+          aria-label="Find a student"
+          placeholder="Search by name or email"
+          value={search}
+          onChange={(e) => {
+            go(0);
+            set(e.target.value);
+          }}
+        />
+        <select
+          aria-label="Filter by course"
+          value={course}
+          onChange={(e) => {
+            go(0);
+            filter(e.target.value);
+          }}
+        >
+          <option value="">All courses</option>
+          {[...new Map(rows.map((r) => [r.courseId, r.title]))].map(
+            ([id, t]) => (
+              <option key={id} value={id}>
+                {t}
+              </option>
+            ),
+          )}
+        </select>
+      </div>
+      {!results.length && <p>No matching enrollments.</p>}
+      {results.slice(page * 8, page * 8 + 8).map((r) => (
+        <div className="studio-row" key={r.id}>
+          <div>
+            <strong>{r.name}</strong>
+            <small>{r.email}</small>
+          </div>
+          <div>
+            <strong>{r.title}</strong>
+            <small>
+              {r.lessonsCompleted} of {r.lessonsRequired} lessons · {r.status}
+            </small>
+          </div>
+          <div>
+            <progress
+              max="100"
+              value={r.percentComplete}
+              aria-label="Course progress"
+            />{" "}
+            {r.percentComplete}%
+            <small>
+              {r.lastActive
+                ? "Last lesson " + new Date(r.lastActive).toLocaleDateString()
+                : "No activity"}
+            </small>
+          </div>
+          <Link to={grading(r.courseId)}>
+            Assessments <ArrowRight />
+          </Link>
         </div>
-      </aside>
-      <main className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-bold mb-8">Dashboard</h1>
-          {loadingCourses && <p role="status">Loading instructor courses…</p>}
-          {courseError && <p role="alert" className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">{courseError}</p>}
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            {menuItems.map((menuItem) => (
-              <TabsContent key={menuItem.value} value={menuItem.value}>
-                {menuItem.component !== null ? menuItem.component : null}
-              </TabsContent>
-            ))}
-          </Tabs>
+      ))}
+      {results.length > 8 && (
+        <div className="bar">
+          <button disabled={page === 0} onClick={() => go(page - 1)}>
+            Previous
+          </button>
+          Page {page + 1} of {Math.ceil(results.length / 8)}
+          <button
+            disabled={(page + 1) * 8 >= results.length}
+            onClick={() => go(page + 1)}
+          >
+            Next
+          </button>
         </div>
-      </main>
-    </div>
+      )}
+    </section>
   );
 }
-
-export default InstructorDashboardpage;
+export default function Instructor() {
+  const { auth } = useContext(AuthContext);
+  const [params] = useSearchParams();
+  const view = params.get("view") || "overview";
+  const [data, set] = useState(null),
+    [error, fail] = useState(""),
+    [retry, refresh] = useState(0);
+  const [busy, lock] = useState(false);
+  useEffect(() => {
+    let live = true;
+    set(null);
+    fail("");
+    const load =
+      view === "students"
+        ? fetchRosterService()
+        : view === "overview"
+          ? fetchInstructorAnalyticsService()
+          : fetchInstructorCourseListService();
+    load
+      .then((r) => {
+        if (!r.success) throw Error();
+        if (live) set(r.data);
+      })
+      .catch(() => {
+        if (live) fail("Couldn’t load this view.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [view, retry]);
+  async function remove(c) {
+    if (!window.confirm("Permanently delete " + c.title + "?")) return;
+    lock(true);
+    try {
+      const result = await deleteCourseService(c._id);
+      if (!result.success) throw Error();
+      refresh((n) => n + 1);
+    } catch (e) {
+      fail(e.response?.data?.message || "Couldn’t delete this course.");
+    } finally {
+      lock(false);
+    }
+  }
+  const titles = {
+    overview: "Welcome back, " + auth.user.userName.split(" ")[0],
+    courses: "Your courses",
+    students: "Student management",
+    grading: "Assessment & grading",
+  };
+  const s = data?.summary;
+  const courses = Array.isArray(data)
+    ? data
+    : data?.coursePerformance?.items || [];
+  return (
+    <main className="studio-home" key={view}>
+      <div className="mast">
+        <span>Instructor workspace</span>
+        <h1>{titles[view] || "Courses"}</h1>
+      </div>
+      {error && (
+        <p role="alert">
+          {error} <button onClick={() => refresh((n) => n + 1)}>Retry</button>
+        </p>
+      )}
+      {!data && !error && <p role="status">Loading…</p>}
+      {data &&
+        (view === "students" ? (
+          Array.isArray(data) && <Roster rows={data} />
+        ) : (
+          <>
+            {s && (
+              <div className="figures">
+                {[
+                  [s.uniqueStudents, "Students", "students"],
+                  [s.publishedCourseCount, "Published courses", "courses"],
+                  [s.submissionBacklog, "Awaiting grades", "grading"],
+                  [
+                    "$" + s.confirmedRevenue.toFixed(2),
+                    "Revenue · last 30 days",
+                    "analytics",
+                  ],
+                ].map(([n, t, url]) => (
+                  <Link
+                    key={t}
+                    to={
+                      home +
+                      (url === "analytics" ? "/analytics" : "?view=" + url)
+                    }
+                  >
+                    <b>{n}</b>
+                    {t}
+                  </Link>
+                ))}
+              </div>
+            )}
+            <div className="bar">
+              <h2>
+                {view === "grading"
+                  ? "Select a course"
+                  : s
+                    ? "Course performance"
+                    : "Course library"}
+              </h2>
+              <Link className="action" to={home + "/create-new-course"}>
+                <Plus /> Create course
+              </Link>
+            </div>
+            {!courses.length && <p>No courses yet.</p>}
+            {courses.map((c, i) => {
+              const id = c.courseId || c._id;
+              return (
+                <div className="studio-row course-item" key={id}>
+                  <img alt="" src={c.image || "/campus/" + (i % 7) + ".svg"} />
+                  <div>
+                    <strong>{c.title || "Untitled course"}</strong>
+                    <small>
+                      {c.status.replaceAll("_", " ")} · {c.enrollmentCount}{" "}
+                      enrolled
+                    </small>
+                  </div>
+                  {s ? (
+                    <div>
+                      <progress
+                        value={c.completionRate}
+                        max="100"
+                        aria-label="Completion"
+                      />{" "}
+                      {c.completionRate}%
+                      <small>{c.submissionBacklog} awaiting grades</small>
+                    </div>
+                  ) : (
+                    <Link to={home + "/edit-course/" + id}>Edit course</Link>
+                  )}
+                  <Link to={grading(id)}>
+                    {view === "grading" ? "Review work" : "Assessments"}{" "}
+                    <ArrowRight />
+                  </Link>
+                  {!s && view === "courses" && !c.enrollmentCount && (
+                    <button
+                      disabled={busy}
+                      onClick={() => remove(c)}
+                      aria-label={"Delete " + c.title}
+                    >
+                      <Trash2 />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {s && (
+              <Link className="all-courses" to="/instructor?view=courses">
+                Manage all courses <ArrowRight />
+              </Link>
+            )}
+          </>
+        ))}
+    </main>
+  );
+}
