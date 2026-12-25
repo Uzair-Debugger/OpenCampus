@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, Copy, Printer } from "lucide-react";
+import "../../../course-assessments/academic.css";
+import "./diploma.css";
 import { AuthContext } from "@/context/auth-context";
-import { formatUtcDate } from "@/components/analytics-view";
+import { formatUtcDate } from "@/components/analytics-view/date";
 import { fetchMyCertificateService } from "@/services";
 
 function CertificateViewPage() {
@@ -19,10 +20,15 @@ function CertificateViewPage() {
     setError("");
     try {
       const response = await fetchMyCertificateService(certificateId);
-      if (!response?.success) throw new Error(response?.message || "Certificate not found.");
+      if (!response?.success)
+        throw new Error(response?.message || "Certificate not found.");
       setCertificate(response.data?.certificate || null);
     } catch (requestError) {
-      setError(requestError?.response?.data?.message || requestError?.message || "Certificate not found.");
+      setError(
+        requestError?.response?.data?.message ||
+          requestError?.message ||
+          "Certificate not found.",
+      );
     } finally {
       setLoading(false);
     }
@@ -44,79 +50,107 @@ function CertificateViewPage() {
     }
   }
 
+  const valid = certificate?.status === "valid";
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          #certificate-print, #certificate-print * { visibility: visible; }
-          #certificate-print { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; border: 8px solid #312e81 !important; }
-          .no-print { display: none !important; }
-        }
-      `}</style>
-      <div className="mx-auto max-w-4xl space-y-4">
-        <div className="no-print flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-indigo-600">My certificates</p>
-            <h1 className="text-2xl font-bold">Certificate detail</h1>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/certificates"><Button variant="outline">Back to certificates</Button></Link>
-            {certificate ? (
-              <>
-                <Button variant="outline" onClick={copyVerificationLink}>Copy verify link</Button>
-                <Button onClick={() => window.print()}>Print / Save as PDF</Button>
-              </>
-            ) : null}
-          </div>
+    <main className="campus academic credential">
+      <div className="campus-wrap">
+        <div className="cert-links">
+          <Link to="/certificates">
+            <ArrowLeft /> Certificates
+          </Link>
+          {certificate && !loading && !error && (
+            <>
+              <button onClick={copyVerificationLink}>
+                <Copy /> Copy verification link
+              </button>
+              {valid && (
+                <button className="primary" onClick={() => window.print()}>
+                  <Printer />
+                  Print or save PDF
+                </button>
+              )}
+            </>
+          )}
         </div>
-
-        {notice ? <div className="no-print rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</div> : null}
+        {notice && <p role="status">{notice}</p>}
         {loading ? (
-          <Card><CardContent className="pt-6"><p role="status" className="text-sm text-slate-600">Loading certificate…</p></CardContent></Card>
-        ) : error ? (
-          <div role="alert" className="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>
-        ) : !certificate ? (
-          <Card><CardContent className="pt-6"><p className="text-sm text-slate-600">Certificate not found.</p></CardContent></Card>
+          <p role="status">Loading certificate…</p>
+        ) : error || !certificate ? (
+          <p role="alert">{error || "Certificate not found."}</p>
         ) : (
-          <Card id="certificate-print" className="border-4 border-indigo-900 bg-white">
-            <CardContent className="space-y-8 p-10 text-center">
-              <div>
-                <p className="text-sm font-semibold tracking-widest text-indigo-700">OPENCAMPUS</p>
-                <h2 className="mt-2 text-4xl font-bold text-slate-900">Certificate of Completion</h2>
-              </div>
-              <div>
-                <p className="text-sm text-slate-500">This certifies that</p>
-                <p className="mt-1 text-2xl font-semibold text-slate-900">{auth?.user?.userName || "Learner"}</p>
-                <p className="mt-3 text-sm text-slate-500">has successfully completed</p>
-                <p className="mt-1 text-xl font-semibold text-indigo-800">{certificate.courseTitleSnapshot}</p>
-              </div>
-              <div className="grid gap-3 text-left text-sm sm:grid-cols-2">
-                <div><span className="font-semibold">Verification ID:</span> <span className="font-mono">{certificate.verificationId}</span></div>
-                <div><span className="font-semibold">Issue date:</span> {formatUtcDate(certificate.issueDate)}</div>
-                <div><span className="font-semibold">Status:</span> {certificate.status}</div>
-                <div><span className="font-semibold">Template:</span> {certificate.templateVersion}</div>
-              </div>
-              <div className="rounded border border-slate-200 bg-slate-50 p-4 text-left text-sm">
-                <p className="font-semibold">Completion evidence</p>
-                <ul className="mt-2 grid gap-1 sm:grid-cols-3">
-                  <li>Lessons: {evidence.lessonsCompleted ?? 0} / {evidence.lessonsRequired ?? 0}</li>
-                  <li>Assignments: {evidence.assignmentsSatisfied ?? 0} / {evidence.assignmentsRequired ?? 0}</li>
-                  <li>Quizzes: {evidence.quizzesSatisfied ?? 0} / {evidence.quizzesRequired ?? 0}</li>
-                </ul>
-                <p className="mt-2 text-xs text-slate-500">
-                  Completed at: {formatUtcDate(evidence.completedAt)}
+          <>
+            {!valid ? (
+              <div role="alert">
+                <h2>Certificate revoked</h2>
+                <p>
+                  {certificate.courseTitleSnapshot} ·{" "}
+                  {certificate.verificationId}
                 </p>
+                This credential is no longer valid.
               </div>
-              <p className="text-xs text-slate-500">
-                Verify publicly at {window.location.origin}/verify-certificate/{certificate.verificationId}
+            ) : (
+              <article id="certificate-print">
+                <div className="certificate-face">
+                  <div className="brand-mark">
+                    <img alt="" src="/campus/book.svg" />
+                    OpenCampus
+                  </div>
+                  <h1>Certificate of Completion</h1>
+                  <p>This certifies that</p>
+                  <div className="recipient">
+                    {auth.user?.userName || "Learner"}
+                  </div>
+                  <p>has successfully completed</p>
+                  <h2>{certificate.courseTitleSnapshot}</h2>
+                  <footer>
+                    <div>
+                      Issued on
+                      <strong>
+                        {new Date(certificate.issueDate).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                            timeZone: "UTC",
+                          },
+                        )}
+                      </strong>
+                    </div>
+                    <div className="seal">
+                      <img alt="" src="/campus/book-light.svg" />
+                    </div>
+                    <div>
+                      Verification ID
+                      <strong>{certificate.verificationId}</strong>
+                    </div>
+                  </footer>
+                  <a href={"/verify-certificate/" + certificate.verificationId}>
+                    {window.location.origin}/verify-certificate/
+                    {certificate.verificationId}
+                  </a>
+                </div>
+              </article>
+            )}
+            <details className="evidence">
+              <summary>Completion details</summary>
+              <p>
+                Lessons {evidence.lessonsCompleted ?? 0} /{" "}
+                {evidence.lessonsRequired ?? 0} · Assignments{" "}
+                {evidence.assignmentsSatisfied ?? 0} /{" "}
+                {evidence.assignmentsRequired ?? 0} · Quizzes{" "}
+                {evidence.quizzesSatisfied ?? 0} /{" "}
+                {evidence.quizzesRequired ?? 0}
               </p>
-            </CardContent>
-          </Card>
+              <p>
+                Completed {formatUtcDate(evidence.completedAt)} · Template{" "}
+                {certificate.templateVersion}
+              </p>
+            </details>
+          </>
         )}
       </div>
-    </div>
+    </main>
   );
 }
-
 export default CertificateViewPage;

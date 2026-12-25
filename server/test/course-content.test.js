@@ -30,3 +30,14 @@ test("public course projection exposes preview content but not paid media or stu
   assert.equal("videoUrl" in result.curriculum[1], false);
   assert.equal("public_id" in result.curriculum[1], false);
 });
+
+test("lesson totals ignore partial plays, deleted lessons and duplicate records", () => {
+  const { courseLessonStats } = require("../services/course-content");
+  const rows = ["a","a","gone"].map(lessonId => ({lessonId,completed:true}));
+  rows.push({lessonId:"b",completed:false});
+  const lessons = [{_id:"a"},{_id:"b"}];
+  for (const course of [{curriculum:lessons},{modules:[{lessons}]}]) {
+    assert.deepEqual(courseLessonStats(course,rows), {lessonsRequired:2,lessonsCompleted:1,percentComplete:50});
+  }
+  assert.equal(courseLessonStats({},rows).percentComplete,0);
+});

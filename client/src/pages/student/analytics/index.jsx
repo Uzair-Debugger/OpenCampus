@@ -1,264 +1,452 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useContext, useEffect } from "react";
+import { Link, NavLink } from "react-router-dom";
 import {
-  DateRangeControls,
-  MetricCards,
-  PaginationControls,
-  StatePanel,
-  formatUtcDate,
-} from "@/components/analytics-view";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+  ArrowUpRight,
+  ArrowRight,
+  Award,
+  ChevronRight,
+  CheckCircle2,
+} from "lucide-react";
+import { AuthContext } from "@/context/auth-context";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { fetchStudentAnalyticsService } from "@/services";
+  fetchStudentAnalyticsService,
+  updateStudentNameService,
+} from "@/services";
+import "../../course-assessments/academic.css";
+import "./record.css";
 
-function toQuery(from, to, page = 1) {
-  const query = { page, limit: 10 };
-  if (from) query.from = from;
-  if (to) query.to = to;
-  return query;
-}
-
-function StudentAnalyticsPage() {
-  const [filters, setFilters] = useState({ from: "", to: "" });
-  const [query, setQuery] = useState(toQuery("", ""));
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async (params) => {
-    setLoading(true);
-    setError("");
+function Profile() {
+  const {
+    auth: { user },
+    updateName,
+  } = useContext(AuthContext);
+  const [name, edit] = useState(user.userName);
+  const [message, say] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    say("");
     try {
-      const response = await fetchStudentAnalyticsService(params);
-      if (!response?.success) throw new Error(response?.message || "Analytics could not be loaded.");
-      setData(response.data);
-    } catch (requestError) {
-      setError(requestError?.response?.data?.message || requestError?.message || "Analytics could not be loaded.");
+      const result = await updateStudentNameService(name.trim());
+      if (!result.success) throw new Error();
+      updateName(result.data.userName);
+      edit(result.data.userName);
+      say("Name saved.");
+    } catch (err) {
+      say(
+        err.response?.data?.message ||
+          "Couldn’t save your name. Please try again.",
+      );
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  }, []);
-
-  useEffect(() => {
-    load(query);
-  }, [load, query]);
-
-  const summary = data?.summary || {};
-  const funnel = data?.completionFunnel || {};
-  const coursePage = data?.courseOverview || { items: [], pagination: null };
-  const activityPage = data?.recentActivity || { items: [], pagination: null };
-  const assessment = data?.assessmentOverview || {};
-  const hasContent =
-    Boolean(data) &&
-    (coursePage.items?.length > 0 ||
-      activityPage.items?.length > 0 ||
-      (assessment.deadlines || []).length > 0);
-
+  }
   return (
-    <div className="min-h-screen bg-slate-50 p-6">
-      <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-indigo-600">My learning</p>
-            <h1 className="text-3xl font-bold">Learning analytics</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Progress, assessments, and deadlines derived only from your own canonical records.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => { window.location.href = "/certificates"; }}>
-              My certificates
-            </Button>
-            <Link to="/student-courses">
-              <Button variant="outline">My courses</Button>
-            </Link>
-          </div>
-        </div>
-
-        <DateRangeControls
-          from={filters.from}
-          to={filters.to}
-          onFromChange={(from) => setFilters((current) => ({ ...current, from }))}
-          onToChange={(to) => setFilters((current) => ({ ...current, to }))}
-          onApply={() => setQuery(toQuery(filters.from, filters.to))}
-          onReset={() => {
-            setFilters({ from: "", to: "" });
-            setQuery(toQuery("", ""));
+    <form className="sheet" onSubmit={save}>
+      <h2>Account details</h2>
+      <label>
+        Full name
+        <input
+          value={name}
+          maxLength={80}
+          autoComplete="name"
+          disabled={busy}
+          onChange={(e) => {
+            edit(e.target.value);
+            say("");
           }}
-          busy={loading}
+          required
         />
-
-        <StatePanel
-          loading={loading}
-          error={error}
-          empty={!hasContent}
-          emptyMessage="No enrollments or learning activity are available for this range."
+      </label>
+      <label>
+        Email address
+        <input readOnly value={user.userEmail || ""} />
+      </label>
+      <p>Your email is used to sign in and can’t be edited here.</p>
+      <div className="line">
+        <button
+          className="save"
+          disabled={busy || !name.trim() || name.trim() === user.userName}
         >
-          <MetricCards
-            items={[
-              { label: "Enrolled", value: summary.enrolled },
-              { label: "In progress", value: summary.inProgress },
-              { label: "Completed", value: summary.completed },
-              { label: "Lessons completed", value: summary.lessonsCompleted },
-              { label: "Assignments submitted", value: summary.assignmentsSubmitted },
-              { label: "Quiz attempts", value: summary.quizAttempts },
-              { label: "Active this period", value: summary.activeLearner ? "Yes" : "No" },
-              {
-                label: "Average grade",
-                value: summary.averageGrade == null ? "-" : `${summary.averageGrade}%`,
-              },
-              { label: "Unread notifications", value: summary.unreadNotifications },
-            ]}
-          />
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Completion funnel</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  ["Enrolled", funnel.enrolled],
-                  ["Started", funnel.started],
-                  ["Completed", funnel.completed],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <div className="flex justify-between text-sm">
-                      <span>{label}</span>
-                      <span className="font-semibold">{value ?? 0}</span>
-                    </div>
-                    <div className="mt-1 h-2 w-full rounded bg-slate-100">
-                      <div
-                        className="h-2 rounded bg-indigo-500"
-                        style={{ width: `${funnel.enrolled ? ((value || 0) / funnel.enrolled) * 100 : 0}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-                <p className="text-sm text-slate-600">Completion rate: {funnel.completionRate ?? 0}%</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Assessment overview</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <p>Assignments: {assessment.assignmentsTotal ?? 0} total, {assessment.assignmentsPending ?? 0} pending, {assessment.assignmentsGraded ?? 0} graded</p>
-                <p>Quizzes: {assessment.quizzesTotal ?? 0} total, {assessment.quizAttempts ?? 0} submitted attempts</p>
-                <div className="pt-2">
-                  <p className="font-semibold">Upcoming deadlines</p>
-                  {!(assessment.deadlines || []).length ? (
-                    <p className="text-slate-500">No upcoming deadlines.</p>
-                  ) : (
-                    <ul className="mt-1 space-y-1">
-                      {assessment.deadlines.map((item) => (
-                        <li key={`${item.type}-${item.id}`} className="flex justify-between gap-3">
-                          <span>{item.title}</span>
-                          <span className="text-slate-500">{formatUtcDate(item.dueAt)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Course overview</CardTitle>
-            </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Progress</TableHead>
-                    <TableHead>Lessons</TableHead>
-                    <TableHead></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {!coursePage.items?.length ? (
-                    <TableRow><TableCell colSpan={5} className="text-center text-slate-500">No enrolled courses.</TableCell></TableRow>
-                  ) : coursePage.items.map((course) => (
-                    <TableRow key={String(course.courseId)}>
-                      <TableCell className="font-medium">{course.title}</TableCell>
-                      <TableCell>{course.status}</TableCell>
-                      <TableCell>{course.percentComplete ?? 0}%</TableCell>
-                      <TableCell>{course.lessonsCompleted ?? 0} / {course.lessonsRequired ?? 0}</TableCell>
-                      <TableCell>
-                        <Link to={`/course-progress/${course.courseId}`}>
-                          <Button size="sm" variant="outline">Continue</Button>
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <PaginationControls
-                pagination={coursePage.pagination}
-                onChange={(page) => setQuery((current) => ({ ...current, page }))}
-              />
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle>Continue learning</CardTitle></CardHeader>
-              <CardContent className="space-y-2">
-                {!(data?.continueLearning?.items || []).length ? (
-                  <p className="text-sm text-slate-500">No courses in progress.</p>
-                ) : data.continueLearning.items.map((course) => (
-                  <div key={String(course.courseId)} className="flex items-center justify-between gap-3 rounded border p-3">
-                    <div>
-                      <p className="font-medium">{course.title}</p>
-                      <p className="text-xs text-slate-500">{course.percentComplete ?? 0}% complete</p>
-                    </div>
-                    <Link to={`/course-progress/${course.courseId}`}>
-                      <Button size="sm" variant="outline">Resume</Button>
-                    </Link>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader><CardTitle>Recent activity</CardTitle></CardHeader>
-              <CardContent>
-                {!activityPage.items?.length ? (
-                  <p className="text-sm text-slate-500">No activity in this range.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {activityPage.items.map((event, index) => (
-                      <li key={`${event.type}-${index}`} className="flex justify-between gap-3 text-sm">
-                        <span>{event.title || event.type}</span>
-                        <span className="text-slate-500">{formatUtcDate(event.at)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <PaginationControls
-                  pagination={activityPage.pagination}
-                  onChange={(page) => setQuery((current) => ({ ...current, page }))}
-                />
-              </CardContent>
-            </Card>
-          </div>
-        </StatePanel>
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+        <span role="status">{message}</span>
       </div>
-    </div>
+    </form>
   );
 }
 
-export default StudentAnalyticsPage;
+function Courses({ items }) {
+  return items.length ? (
+    items.map((c, i) => (
+      <Link
+        className="entry"
+        key={c.courseId}
+        to={"/course-progress/" + c.courseId}
+      >
+        <img
+          src={c.image || "/campus/" + (i % 7) + ".svg"}
+          onError={(e) => {
+            e.currentTarget.src = "/campus/" + (i % 7) + ".svg";
+          }}
+          alt=""
+        />
+        <div className="grow">
+          <strong>{c.title}</strong>
+          <p>
+            {c.lessonsCompleted} of {c.lessonsRequired} lessons ·{" "}
+            {c.status === "completed"
+              ? "Completed"
+              : c.lastLessonId || c.lessonsCompleted
+                ? "In progress"
+                : "Not started"}
+          </p>
+          <div className="track">
+            <div style={{ width: c.percentComplete + "%" }} />
+          </div>
+        </div>
+        <b>{c.percentComplete}%</b>
+        <ChevronRight />
+      </Link>
+    ))
+  ) : (
+    <Link className="entry" to="/courses">
+      Explore courses <ArrowUpRight />
+    </Link>
+  );
+}
+
+function Deadlines({ items }) {
+  return (
+    <section>
+      <h2>Upcoming deadlines</h2>
+      {!items.length && <p>No upcoming deadlines.</p>}
+      {items.map((d) => {
+        const date = new Date(d.dueAt);
+        return (
+          <Link
+            key={d.type + d.id}
+            className="entry"
+            to={
+              "/course/" +
+              d.courseId +
+              "/assessments" +
+              (d.type === "quiz" ? "?tab=quizzes" : "")
+            }
+          >
+            <time dateTime={d.dueAt}>
+              {date.toLocaleString("en", { month: "short" })}
+              <b>{date.getDate()}</b>
+            </time>
+            <div className="grow">
+              <strong>{d.title}</strong>
+              <p>
+                {d.type === "quiz" ? "Quiz" : "Assignment"} ·{" "}
+                {date.toLocaleTimeString([], {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
+              </p>
+            </div>
+            <ChevronRight />
+          </Link>
+        );
+      })}
+    </section>
+  );
+}
+
+function Report({ data, query, change }) {
+  const {
+    summary: s,
+    completionFunnel: f,
+    assessmentOverview: a,
+    courseOverview: c,
+    recentActivity: r,
+    range,
+  } = data;
+  const pager = (pagination, field) =>
+    pagination?.pages > 1 && (
+      <div className="line">
+        <button
+          disabled={pagination.page <= 1}
+          onClick={() => change({ ...query, [field]: pagination.page - 1 })}
+        >
+          Previous
+        </button>
+        <span>
+          {pagination.page} / {pagination.pages}
+        </span>
+        <button
+          disabled={pagination.page >= pagination.pages}
+          onClick={() => change({ ...query, [field]: pagination.page + 1 })}
+        >
+          Next
+        </button>
+      </div>
+    );
+  return (
+    <>
+      <div className="columns">
+        <section>
+          <h2>Course progress</h2>
+          <Courses items={c.items} />
+          {pager(c.pagination, "courses")}
+        </section>
+        <section className="sheet">
+          <h2>Completion</h2>
+          <div className="entry">
+            <div className="dial" style={{ "--rate": f.completionRate + "%" }}>
+              <b>{f.completionRate}%</b>
+            </div>
+            <div>
+              <strong>
+                {f.completed} of {f.enrolled} courses
+              </strong>
+              <p>
+                {f.started} started · {s.lessonsCompleted} lessons completed
+              </p>
+            </div>
+          </div>
+          <p>
+            {a.assignmentsTotal} assignments · {a.assignmentsGraded} graded ·{" "}
+            {a.assignmentsPending} pending
+          </p>
+          <p>
+            {a.quizzesTotal} quizzes · {s.unreadNotifications} unread
+            notifications
+          </p>
+        </section>
+      </div>
+      <section className="period">
+        <h2>Learning activity</h2>
+        <form
+          className="line"
+          key={range.from + range.to}
+          onSubmit={(e) => {
+            e.preventDefault();
+            change(Object.fromEntries(new FormData(e.currentTarget)));
+          }}
+        >
+          {["from", "to"].map((k) => (
+            <label key={k}>
+              {k === "from" ? "From" : "To"} (UTC)
+              <input
+                type="date"
+                name={k}
+                required
+                defaultValue={range[k].slice(0, 10)}
+              />
+            </label>
+          ))}
+          <button className="save">Apply</button>
+          <button type="button" onClick={() => change({})}>
+            Last 30 days
+          </button>
+        </form>
+        <Stats
+          items={[
+            [s.assignmentsSubmitted, "Assignments submitted"],
+            [s.quizAttempts, "Quiz attempts"],
+            [
+              s.averageGrade == null ? "—" : s.averageGrade + "%",
+              "Average assignment grade",
+            ],
+            [s.activeLearner ? "Yes" : "No", "Active in period"],
+          ]}
+        />
+      </section>
+      <div className="columns">
+        <section>
+          <h2>Recent activity</h2>
+          {!r.items.length && <p>No activity in this period.</p>}
+          {r.items.map((item, i) => (
+            <div className="entry" key={i}>
+              <CheckCircle2 />
+              <div>
+                <strong>{item.title}</strong>
+                <p>
+                  {
+                    {
+                      lesson_completed: "Lesson completed",
+                      quiz_attempt: "Quiz submitted",
+                      submission: "Assignment submitted",
+                      enrolled: "Enrolled",
+                      notification: "Notification",
+                    }[item.type]
+                  }{" "}
+                  · {new Date(item.at).toLocaleString()}
+                </p>
+              </div>
+            </div>
+          ))}
+          {pager(r.pagination, "events")}
+        </section>
+        <Deadlines items={a.deadlines} />
+      </div>
+    </>
+  );
+}
+function Stats({ items }) {
+  return (
+    <dl>
+      {items.map(([value, label]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export default function StudentAnalyticsPage({ view = "analytics" }) {
+  const {
+    auth: { user },
+  } = useContext(AuthContext);
+  const [query, change] = useState({});
+  const [data, set] = useState(null);
+  const [error, fail] = useState("");
+  const profile = view === "profile",
+    dashboard = view === "dashboard";
+  useEffect(() => {
+    let live = true;
+    set(null);
+    fail("");
+    const { events = 1, courses = 1, ...dates } = query;
+    async function load(page) {
+      const result = await fetchStudentAnalyticsService({
+        ...dates,
+        page,
+        limit: 10,
+      });
+      if (!result.success) throw new Error();
+      return result.data;
+    }
+    Promise.all([load(courses), events === courses ? null : load(events)])
+      .then(([base, extra]) => {
+        if (live)
+          set({
+            ...base,
+            recentActivity: extra?.recentActivity || base.recentActivity,
+          });
+      })
+      .catch((err) => {
+        if (live)
+          fail(
+            err.response?.data?.message ||
+              "Your learning record couldn’t be loaded.",
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [query]);
+  const s = data?.summary;
+  const title = profile
+    ? user.userName
+    : dashboard
+      ? "Welcome back, " + user.userName.split(" ")[0]
+      : "Learning analytics";
+  const state = error ? (
+    <div role="alert">
+      {error} <button onClick={() => change({})}>Reset and retry</button>
+    </div>
+  ) : !data ? (
+    <p role="status">Loading your learning record…</p>
+  ) : null;
+  const award = (
+    <Link className="entry" to="/certificates">
+      <Award />
+      <strong className="grow">My certificates</strong>
+      <ArrowUpRight />
+    </Link>
+  );
+  return (
+    <main className="campus record">
+      <div className="campus-wrap">
+        <header className="academic-banner">
+          <div className="kicker">
+            {profile
+              ? "Student profile"
+              : dashboard
+                ? "Student dashboard"
+                : "My learning"}
+          </div>
+          <h1>{title}</h1>
+        </header>
+        <nav aria-label="Learning record">
+          {["Dashboard", "Analytics", "Profile"].map((t) => (
+            <NavLink key={t} to={"/" + t.toLowerCase()}>
+              {t}
+            </NavLink>
+          ))}
+        </nav>
+        {profile ? (
+          <div className="columns">
+            <Profile />
+            <section>
+              <h2>Learning record</h2>
+              {state || (
+                <>
+                  <p>{s.lessonsCompleted} lessons completed</p>
+                  <Link className="entry" to="/student-courses">
+                    <strong className="grow">My courses</strong>
+                    {s.enrolled}
+                    <ArrowUpRight />
+                  </Link>
+                  {award}
+                  <Link className="entry" to="/analytics">
+                    <strong className="grow">Learning analytics</strong>
+                    <ArrowUpRight />
+                  </Link>
+                </>
+              )}
+            </section>
+          </div>
+        ) : (
+          state ||
+          (dashboard ? (
+            <>
+              <Stats
+                items={[
+                  [s.enrolled, "Enrolled courses"],
+                  [s.lessonsCompleted, "Lessons completed"],
+                  [s.completed, "Courses completed"],
+                  [
+                    data.assessmentOverview.assignmentsPending,
+                    "Pending assignments",
+                  ],
+                ]}
+              />
+              <div className="columns">
+                <section>
+                  <div className="line">
+                    <h2>
+                      {s.enrolled ? "Continue learning" : "Start learning"}
+                    </h2>
+                    <Link to="/student-courses">
+                      My courses <ArrowRight />
+                    </Link>
+                  </div>
+                  {s.enrolled && !data.continueLearning.items.length ? (
+                    <p>All your courses are complete.</p>
+                  ) : (
+                    <Courses items={data.continueLearning.items} />
+                  )}
+                </section>
+                <aside>
+                  <Deadlines items={data.assessmentOverview.deadlines} />
+                  {award}
+                </aside>
+              </div>
+            </>
+          ) : (
+            <Report data={data} query={query} change={change} />
+          ))
+        )}
+      </div>
+    </main>
+  );
+}

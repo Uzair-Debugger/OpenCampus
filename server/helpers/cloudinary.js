@@ -60,7 +60,7 @@ const deletePrivateAssignmentFile = async (publicId) => {
 
 const deleteMediaFromCloudinary = async (publicId) => {
   try {
-    await cloudinary.uploader.destroy(publicId);
+    await cloudinary.uploader.destroy(publicId, { resource_type: "video" });
   } catch (error) {
     throw new Error("Failed to delete media from provider", { cause: error });
   }

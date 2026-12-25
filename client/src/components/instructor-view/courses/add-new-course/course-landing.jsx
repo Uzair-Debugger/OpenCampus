@@ -9,14 +9,28 @@ function CourseLanding() {
     useContext(InstructorContext);
 
   useEffect(() => {
-    if (courseLandingFormData?.isFree === "free" && Number(courseLandingFormData?.pricing || 0) !== 0) {
+    if (
+      courseLandingFormData?.isFree === "free" &&
+      Number(courseLandingFormData?.pricing || 0) !== 0
+    ) {
       setCourseLandingFormData((prev) => ({ ...prev, pricing: 0 }));
     }
-  }, [courseLandingFormData?.isFree]);
+  }, [
+    courseLandingFormData?.isFree,
+    courseLandingFormData?.pricing,
+    setCourseLandingFormData,
+  ]);
 
   const controls = courseLandingPageFormControls.map((control) => {
-    if (control.name === "pricing" && courseLandingFormData?.isFree === "free") {
-      return { ...control, disabled: true, placeholder: "Free course (price is 0)" };
+    if (
+      control.name === "pricing" &&
+      courseLandingFormData?.isFree === "free"
+    ) {
+      return {
+        ...control,
+        disabled: true,
+        placeholder: "Free course (price is 0)",
+      };
     }
     return control;
   });
@@ -24,8 +38,10 @@ function CourseLanding() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Course Landing Page</CardTitle>
-        <p className="text-sm text-slate-600">Choose Free or Paid. Free courses use the no-payment enrollment flow.</p>
+        <CardTitle>Course details</CardTitle>
+        <p className="text-sm text-slate-600">
+          Choose Free or Paid. Free courses use the no-payment enrollment flow.
+        </p>
       </CardHeader>
       <CardContent>
         <FormControls
