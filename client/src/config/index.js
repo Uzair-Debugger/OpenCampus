@@ -71,6 +71,7 @@ export const courseLevelOptions = [
 ];
 
 export const courseCategories = [
+  { id: "design", label: "Design" },
   { id: "web-development", label: "Web Development" },
   { id: "backend-development", label: "Backend Development" },
   { id: "data-science", label: "Data Science" },
@@ -166,7 +167,7 @@ export const courseLandingInitialFormData = {
   title: "",
   category: "",
   level: "",
-  primaryLanguage: "English",
+  primaryLanguage: "english",
   subtitle: "",
   description: "",
   isFree: "paid",

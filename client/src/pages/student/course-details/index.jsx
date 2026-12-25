@@ -1,408 +1,378 @@
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import VideoPlayer from "@/components/video-player";
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Lock,
+  PlayCircle,
+  BookOpen,
+  Globe,
+  BarChart3,
+  X,
+} from "lucide-react";
 import { AuthContext } from "@/context/auth-context";
-import { StudentContext } from "@/context/student-context";
 import {
-  createCourseDiscussionService,
-  createCourseReviewService,
-  createDiscussionMessageService,
+  fetchStudentViewCourseDetailsService,
+  checkCoursePurchaseInfoService,
   createPaymentService,
   enrollInFreeCourseService,
-  fetchCourseDiscussionsService,
-  fetchCourseReviewsService,
-  fetchDiscussionMessagesService,
-  fetchStudentViewCourseDetailsService,
-  reportCourseReviewService,
 } from "@/services";
-import { CheckCircle, Globe, Lock, PlayCircle } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { label, price, cover } from "../courses/course-info";
+import Community from "./community";
+import "../courses/discovery.css";
 
-function StudentViewCourseDetailsPage() {
-  const {
-    studentViewCourseDetails,
-    setStudentViewCourseDetails,
-    currentCourseDetailsId,
-    setCurrentCourseDetailsId,
-    loadingState,
-    setLoadingState,
-  } = useContext(StudentContext);
-
-  const { auth } = useContext(AuthContext);
-
-  const [displayCurrentVideoFreePreview, setDisplayCurrentVideoFreePreview] =
-    useState(null);
-  const [showFreePreviewDialog, setShowFreePreviewDialog] = useState(false);
-  const [approvalUrl, setApprovalUrl] = useState("");
-  const [reviewsData, setReviewsData] = useState({ reviews: [], summary: { average: 0, count: 0 } });
-  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
-  const [reviewMessage, setReviewMessage] = useState("");
-  const [threads, setThreads] = useState([]);
-  const [threadForm, setThreadForm] = useState({ title: "", body: "" });
-  const [selectedThread, setSelectedThread] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [replyBody, setReplyBody] = useState("");
-  const [communityError, setCommunityError] = useState("");
-  const navigate = useNavigate();
+export default function CourseDetails() {
   const { id } = useParams();
-  const location = useLocation();
-
-  async function loadCommunity(courseId) {
-    try {
-      const [r, d] = await Promise.all([fetchCourseReviewsService(courseId), fetchCourseDiscussionsService(courseId)]);
-      if (r?.success) setReviewsData(r.data);
-      if (d?.success) setThreads(d.data || []);
-    } catch (e) {
-      // keep details page usable when user is not enrolled yet
-    }
-  }
-
-  async function submitReview() {
-    setReviewMessage(""); setCommunityError("");
-    try {
-      const res = await createCourseReviewService(id, { rating: Number(reviewForm.rating), comment: reviewForm.comment });
-      if (res?.success) { setReviewMessage("Review saved."); loadCommunity(id); }
-    } catch (e) { setCommunityError(e?.response?.data?.message || "Unable to save review."); }
-  }
-
-  async function reportReview(reviewId) {
-    const reason = window.prompt("Why are you reporting this review?");
-    if (!reason) return;
-    try { await reportCourseReviewService(id, reviewId, { reason }); setReviewMessage("Review reported for moderation."); loadCommunity(id); } catch (e) { setCommunityError(e?.response?.data?.message || "Unable to report review."); }
-  }
-
-  async function createThread() {
-    setCommunityError("");
-    try {
-      const res = await createCourseDiscussionService(id, threadForm);
-      if (res?.success) { setThreadForm({ title: "", body: "" }); loadCommunity(id); }
-    } catch (e) { setCommunityError(e?.response?.data?.message || "Unable to post question."); }
-  }
-
-  async function openThread(thread) {
-    setSelectedThread(thread);
-    try { const res = await fetchDiscussionMessagesService(thread._id); if (res?.success) { setSelectedThread(res.data.thread); setMessages(res.data.messages || []); } } catch (e) { setCommunityError(e?.response?.data?.message || "Unable to load thread."); }
-  }
-
-  async function replyThread() {
-    if (!selectedThread?._id) return;
-    try {
-      const res = await createDiscussionMessageService(selectedThread._id, { body: replyBody });
-      if (res?.success) { setReplyBody(""); openThread(selectedThread); }
-    } catch (e) { setCommunityError(e?.response?.data?.message || "Unable to post reply."); }
-  }
-
-  async function fetchStudentViewCourseDetails() {
-    // const checkCoursePurchaseInfoResponse =
-    //   await checkCoursePurchaseInfoService(
-    //     currentCourseDetailsId,
-    //     auth?.user._id
-    //   );
-
-    // if (
-    //   checkCoursePurchaseInfoResponse?.success &&
-    //   checkCoursePurchaseInfoResponse?.data
-    // ) {
-    //   navigate(`/course-progress/${currentCourseDetailsId}`);
-    //   return;
-    // }
-
-    const response = await fetchStudentViewCourseDetailsService(
-      currentCourseDetailsId
-    );
-
-    if (response?.success) {
-      setStudentViewCourseDetails(response?.data);
-      setLoadingState(false);
-    } else {
-      setStudentViewCourseDetails(null);
-      setLoadingState(false);
-    }
-  }
-
-  function handleSetFreePreview(getCurrentVideoInfo) {
-    setDisplayCurrentVideoFreePreview(getCurrentVideoInfo?.videoUrl);
-  }
-
-  async function handleFreeEnrollment() {
-    const response = await enrollInFreeCourseService(studentViewCourseDetails?._id);
-    if (response?.success) {
-      navigate(`/course-progress/${studentViewCourseDetails?._id}`);
-    }
-  }
-
-  async function handleCreatePayment() {
-    const response = await createPaymentService({ courseId: studentViewCourseDetails?._id });
-
-    if (response?.success) {
-      sessionStorage.setItem("currentOrderId", JSON.stringify(response?.data?.orderId));
-      setApprovalUrl(response?.data?.approveUrl || response?.data?.checkoutUrl);
-    }
-  }
-
-  useEffect(() => {
-    if (displayCurrentVideoFreePreview !== null) setShowFreePreviewDialog(true);
-  }, [displayCurrentVideoFreePreview]);
-
-  useEffect(() => {
-    if (currentCourseDetailsId !== null) fetchStudentViewCourseDetails();
-  }, [currentCourseDetailsId]);
-
-  useEffect(() => {
-    if (id) {
-      setCurrentCourseDetailsId(id);
-      loadCommunity(id);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    if (!location.pathname.includes("course/details"))
-      setStudentViewCourseDetails(null),
-        setCurrentCourseDetailsId(null);
-  }, [location.pathname]);
-
-  if (loadingState) return <Skeleton />;
-
-  if (approvalUrl !== "") {
-    window.location.href = approvalUrl;
-  }
-
-  const getIndexOfFreePreviewUrl =
-    studentViewCourseDetails !== null
-      ? studentViewCourseDetails?.curriculum?.findIndex(
-          (item) => item.freePreview
-        )
-      : -1;
-
-  return (
-    <div className=" mx-auto p-4">
-      <div className="bg-gray-900 text-white p-8 rounded-t-lg">
-        <h1 className="text-3xl font-bold mb-4">
-          {studentViewCourseDetails?.title}
-        </h1>
-        <p className="text-xl mb-4">{studentViewCourseDetails?.subtitle}</p>
-        <div className="flex items-center space-x-4 mt-2 text-sm">
-          <span>Created By {studentViewCourseDetails?.instructorName}</span>
-          <span>Created On {studentViewCourseDetails?.date?.split("T")[0]}</span>
-          <span className="flex items-center">
-            <Globe className="mr-1 h-4 w-4" />
-            {studentViewCourseDetails?.primaryLanguage}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-col md:flex-row gap-8 mt-8">
-        <main className="flex-grow">
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>What you'll learn</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {(studentViewCourseDetails?.objectives || "")
-                  .split(",")
-                  .map((objective, index) => (
-                    <li key={index} className="flex items-start">
-                      <CheckCircle className="mr-2 h-5 w-5 text-green-500 flex-shrink-0" />
-                      <span>{objective}</span>
-                    </li>
-                  ))}
-              </ul>
-            </CardContent>
-          </Card>
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Course Description</CardTitle>
-            </CardHeader>
-            <CardContent>{studentViewCourseDetails?.description}</CardContent>
-          </Card>
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Course Curriculum</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {studentViewCourseDetails?.curriculum?.map(
-                (curriculumItem, index) => (
-                  <li
-                    className={`${
-                      curriculumItem?.freePreview
-                        ? "cursor-pointer"
-                        : "cursor-not-allowed"
-                    } flex items-center mb-4`}
-                    onClick={
-                      curriculumItem?.freePreview
-                        ? () => handleSetFreePreview(curriculumItem)
-                        : null
-                    }
-                  >
-                    {curriculumItem?.freePreview ? (
-                      <PlayCircle className="mr-2 h-4 w-4" />
-                    ) : (
-                      <Lock className="mr-2 h-4 w-4" />
-                    )}
-                    <span>{curriculumItem?.title}</span>
-                  </li>
-                )
-              )}
-            </CardContent>
-          </Card>
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Reviews</CardTitle>
-              <p className="text-sm text-slate-600">Average: {Number(reviewsData?.summary?.average || 0).toFixed(1)} ({reviewsData?.summary?.count || 0} reviews)</p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-2 md:grid-cols-4">
-                <select className="rounded border px-2 py-2" value={reviewForm.rating} onChange={(e)=>setReviewForm({...reviewForm, rating: e.target.value})}>
-                  {[5,4,3,2,1].map((r)=><option key={r} value={r}>{r} star{r>1?"s":""}</option>)}
-                </select>
-                <input className="md:col-span-2 rounded border px-2 py-2" placeholder="Write a review (enrolled students)" value={reviewForm.comment} onChange={(e)=>setReviewForm({...reviewForm, comment: e.target.value})} />
-                <Button onClick={submitReview}>Save review</Button>
-              </div>
-              {reviewMessage ? <p className="text-sm text-emerald-700">{reviewMessage}</p> : null}
-              {communityError ? <p className="text-sm text-red-700">{communityError}</p> : null}
-              <div className="space-y-3">
-                {(reviewsData?.reviews || []).length === 0 ? <p className="text-sm text-slate-500">No visible reviews yet.</p> : (reviewsData.reviews || []).map((review) => (
-                  <div key={review._id} className="rounded border p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-medium">{review.studentId?.userName || "Student"} · {review.rating}/5</div>
-                      <Button size="sm" variant="outline" onClick={() => reportReview(review._id)}>Report</Button>
-                    </div>
-                    <p className="text-sm text-slate-700 mt-1">{review.comment || "(No comment)"}</p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle>Course Q&A / Discussion</CardTitle>
-              <p className="text-sm text-slate-600">Ask questions asynchronously. Enrolled students and course instructors can participate.</p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-2">
-                <input className="rounded border px-2 py-2" placeholder="Question title" value={threadForm.title} onChange={(e)=>setThreadForm({...threadForm, title: e.target.value})} />
-                <textarea className="rounded border px-2 py-2" rows={3} placeholder="Describe your question" value={threadForm.body} onChange={(e)=>setThreadForm({...threadForm, body: e.target.value})} />
-                <Button onClick={createThread}>Post question</Button>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
-                  <div className="font-medium">Threads</div>
-                  {threads.length === 0 ? <p className="text-sm text-slate-500">No discussion threads yet.</p> : threads.map((t) => (
-                    <button key={t._id} className={`w-full rounded border p-3 text-left ${selectedThread?._id===t._id?"bg-slate-50":""}`} onClick={()=>openThread(t)}>
-                      <div className="font-medium">{t.title}</div>
-                      <div className="text-xs text-slate-500">{t.authorId?.userName || "User"} · {t.status}</div>
-                    </button>
-                  ))}
-                </div>
-                <div className="space-y-2">
-                  <div className="font-medium">Messages</div>
-                  {!selectedThread ? <p className="text-sm text-slate-500">Select a thread.</p> : (
-                    <>
-                      <div className="rounded border p-3 bg-slate-50">
-                        <div className="font-medium">{selectedThread.title}</div>
-                        <p className="text-sm mt-1 whitespace-pre-wrap">{selectedThread.body}</p>
-                      </div>
-                      {messages.map((m) => (
-                        <div key={m._id} className="rounded border p-3">
-                          <div className="text-xs text-slate-500">{m.authorId?.userName || "User"} ({m.authorId?.role || ""})</div>
-                          <p className="text-sm whitespace-pre-wrap mt-1">{m.body}</p>
-                        </div>
-                      ))}
-                      <textarea className="w-full rounded border px-2 py-2" rows={3} placeholder="Reply" value={replyBody} onChange={(e)=>setReplyBody(e.target.value)} />
-                      <Button onClick={replyThread}>Reply</Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </main>
-        <aside className="w-full md:w-[500px]">
-          <Card className="sticky top-4">
-            <CardContent className="p-6">
-              <div className="aspect-video mb-4 rounded-lg flex items-center justify-center">
-                <VideoPlayer
-                  url={
-                    getIndexOfFreePreviewUrl !== -1
-                      ? studentViewCourseDetails?.curriculum[
-                          getIndexOfFreePreviewUrl
-                        ].videoUrl
-                      : ""
-                  }
-                  width="450px"
-                  height="200px"
-                />
-              </div>
-              <div className="mb-4">
-                <span className="text-3xl font-bold">
-                  ${studentViewCourseDetails?.pricing}
-                </span>
-              </div>
-              {Number(studentViewCourseDetails?.pricing || 0) > 0 ? (
-                <Button onClick={handleCreatePayment} className="w-full">
-                  Buy Now
-                </Button>
-              ) : (
-                <Button onClick={handleFreeEnrollment} className="w-full">
-                  Enroll for Free
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        </aside>
-      </div>
-      <Dialog
-        open={showFreePreviewDialog}
-        onOpenChange={() => {
-          setShowFreePreviewDialog(false);
-          setDisplayCurrentVideoFreePreview(null);
-        }}
-      >
-        <DialogContent className="w-[800px]">
-          <DialogHeader>
-            <DialogTitle>Course Preview</DialogTitle>
-          </DialogHeader>
-          <div className="aspect-video rounded-lg flex items-center justify-center">
-            <VideoPlayer
-              url={displayCurrentVideoFreePreview}
-              width="450px"
-              height="200px"
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            {studentViewCourseDetails?.curriculum
-              ?.filter((item) => item.freePreview)
-              .map((filteredItem) => (
-                <p
-                  onClick={() => handleSetFreePreview(filteredItem)}
-                  className="cursor-pointer text-[16px] font-medium"
-                >
-                  {filteredItem?.title}
-                </p>
-              ))}
-          </div>
-          <DialogFooter className="sm:justify-start">
-            <DialogClose asChild>
-              <Button type="button" variant="secondary">
-                Close
-              </Button>
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  return <Details key={id} />;
 }
 
-export default StudentViewCourseDetailsPage;
+function Details() {
+  const { id } = useParams();
+  const location = useLocation();
+  const { auth } = useContext(AuthContext);
+  const [course, setCourse] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [enrolled, setEnrolled] = useState(false);
+  const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dialog = useRef(null);
+  const current = useRef(false);
+  const back = location.state?.catalog || "/courses";
+  const cancelled =
+    new URLSearchParams(location.search).get("payment") === "cancelled";
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    let live = true;
+    current.current = true;
+    setFailed(false);
+    Promise.all([
+      fetchStudentViewCourseDetailsService(id),
+      checkCoursePurchaseInfoService(id),
+    ])
+      .then(([details, access]) => {
+        if (
+          !details.success ||
+          !details.data ||
+          !access.success ||
+          typeof access.data !== "boolean"
+        )
+          throw new Error();
+        if (live) {
+          setCourse(details.data);
+          setEnrolled(access.data);
+        }
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+      current.current = false;
+    };
+  }, [id, attempt]);
+  function open(content) {
+    setError("");
+    setModal(content);
+    dialog.current.showModal();
+  }
+  if (!course)
+    return (
+      <main className="campus discovery">
+        <div className="campus-wrap">
+          {failed ? (
+            <div role="alert">
+              <h2>Course unavailable</h2>
+              <p>We couldn’t load this course or verify your access.</p>
+              <button
+                className="pine-action"
+                onClick={() => retry((n) => n + 1)}
+              >
+                Try again
+              </button>{" "}
+              <Link to={back}>Explore courses</Link>
+            </div>
+          ) : (
+            <p role="status">Loading course…</p>
+          )}
+        </div>
+      </main>
+    );
+  const lessons = course.curriculum || [];
+  const previewable = (l) => l.freePreview && (l.videoUrl || l.content);
+  const preview = lessons.find(previewable);
+  const objectives = String(course.objectives || "")
+    .split(/[,\n]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const free = Number(course.pricing) === 0;
+  const amount = price(course.pricing);
+  const student = auth.user?.role === "student";
+  async function enroll() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await (free
+        ? enrollInFreeCourseService(id)
+        : createPaymentService({ courseId: id }));
+      if (!current.current) return;
+      if (!r.success) throw new Error();
+      if (free) {
+        if (!["active", "completed"].includes(r.data?.status))
+          throw new Error();
+        setEnrolled(true);
+        setModal("confirmed");
+      } else {
+        const url = r.data?.checkoutUrl || r.data?.approveUrl;
+        if (!url || !r.data?.orderId) throw new Error();
+        sessionStorage.setItem(
+          "currentOrderId",
+          JSON.stringify(r.data.orderId),
+        );
+        window.location.assign(url);
+      }
+    } catch (e) {
+      setError(
+        e.response?.data?.message ||
+          (free
+            ? "We couldn’t confirm your enrollment. Try again."
+            : "Couldn’t open checkout. Please try again."),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const start = (
+    <Link className="pine-action" to={"/course-progress/" + id}>
+      Open course <ArrowRight />
+    </Link>
+  );
+  return (
+    <main className="campus discovery">
+      <div className="campus-wrap">
+        <Link className="back" to={back}>
+          <ArrowLeft /> All courses
+        </Link>
+        <div className="course-layout">
+          <section className="overview">
+            <div className="kicker">{label("category", course.category)}</div>
+            <h1>{course.title}</h1>
+            <p>{course.subtitle}</p>
+            <div className="facts">
+              <span>
+                <BookOpen />
+                {lessons.length} lessons
+              </span>
+              {course.level && (
+                <span>
+                  <BarChart3 />
+                  {label("level", course.level)}
+                </span>
+              )}
+              {course.primaryLanguage && (
+                <span>
+                  <Globe />
+                  {label("primaryLanguage", course.primaryLanguage)}
+                </span>
+              )}
+            </div>
+            <div>
+              By <strong>{course.instructorName}</strong>
+              {course.date && (
+                <>
+                  {" "}
+                  · Published{" "}
+                  {new Date(course.date).toLocaleDateString(undefined, {
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </>
+              )}
+            </div>
+          </section>
+          <aside className="enroll-box">
+            <div className="course-cover">
+              <img
+                alt=""
+                src={course.image || cover(course)}
+                onError={(e) => {
+                  if (e.target.getAttribute("src") !== cover(course))
+                    e.target.src = cover(course);
+                }}
+              />
+              {preview && (
+                <button onClick={() => open(preview)}>
+                  <PlayCircle />
+                  Preview lesson
+                </button>
+              )}
+            </div>
+            <div className="purchase">
+              {cancelled && !enrolled && (
+                <p role="status">
+                  Checkout canceled. You can return to Stripe when ready.
+                </p>
+              )}
+              {enrolled ? (
+                <>
+                  <h2>You’re enrolled</h2>
+                  {start}
+                </>
+              ) : (
+                <>
+                  <h2>{amount}</h2>
+                  {student && amount !== "Price unavailable" ? (
+                    <>
+                      <button
+                        className="pine-action"
+                        onClick={() => open("review")}
+                      >
+                        {free ? "Enroll for free" : "Enroll now"}
+                        <ArrowRight />
+                      </button>
+                      <p>
+                        {free
+                          ? "No payment required"
+                          : "One-time payment via Stripe"}
+                      </p>
+                    </>
+                  ) : (
+                    !student && <p>Sign in with a student account to enroll.</p>
+                  )}
+                </>
+              )}
+            </div>
+          </aside>
+          <div className="course-body">
+            {objectives.length > 0 && (
+              <section>
+                <h2>What you’ll learn</h2>
+                <ul className="objectives">
+                  {objectives.map((o, i) => (
+                    <li key={i}>
+                      <Check />
+                      {o}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section>
+              <h2>Course curriculum</h2>
+              {!lessons.length && <p>No lessons available yet.</p>}
+              {lessons.map((l, i) => (
+                <div key={l._id || i}>
+                  {l.moduleTitle &&
+                    l.moduleTitle !== lessons[i - 1]?.moduleTitle && (
+                      <h3>{l.moduleTitle}</h3>
+                    )}
+                  <div className="lesson">
+                    <small>{String(i + 1).padStart(2, "0")}</small>
+                    <span>{l.title}</span>
+                    {previewable(l) ? (
+                      <button onClick={() => open(l)}>
+                        <PlayCircle />
+                        Preview
+                      </button>
+                    ) : enrolled ? (
+                      <BookOpen />
+                    ) : (
+                      <Lock aria-label="Enrollment required" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </section>
+            {course.description && (
+              <section>
+                <h2>About this course</h2>
+                <p className="whitespace-pre-wrap">{course.description}</p>
+              </section>
+            )}
+            <Community
+              enrolled={enrolled}
+              participate={
+                enrolled ||
+                auth.user?.role === "admin" ||
+                auth.user?._id === course.instructorId
+              }
+            />
+          </div>
+        </div>
+        <dialog
+          ref={dialog}
+          aria-labelledby="enroll-title"
+          onCancel={(e) => {
+            if (busy) e.preventDefault();
+          }}
+          onClose={() => setModal(null)}
+        >
+          <div className="spread">
+            <h2 id="enroll-title">
+              {modal === "review"
+                ? "Review enrollment"
+                : modal === "confirmed"
+                  ? "You’re enrolled"
+                  : modal?.title}
+            </h2>
+            <button
+              disabled={busy}
+              aria-label="Close"
+              onClick={() => dialog.current.close()}
+            >
+              <X />
+            </button>
+          </div>
+          {modal === "review" ? (
+            <>
+              <div className="order-line">
+                <img
+                  src={course.image || cover(course)}
+                  alt=""
+                  onError={(e) => {
+                    if (e.target.getAttribute("src") !== cover(course))
+                      e.target.src = cover(course);
+                  }}
+                />
+                <div>
+                  <h3>{course.title}</h3>
+                  <p>{course.instructorName}</p>
+                </div>
+              </div>
+              <div className="spread">
+                <strong>Total</strong>
+                <strong>{free ? "Free" : amount + " USD"}</strong>
+              </div>
+              <p>
+                {free
+                  ? "This course will be added to My learning. No payment is needed."
+                  : "You’ll pay once on Stripe. Return to OpenCampus after checkout to confirm your enrollment."}
+              </p>
+              {error && <p role="alert">{error}</p>}
+              <button disabled={busy} className="pine-action" onClick={enroll}>
+                {busy
+                  ? "Please wait…"
+                  : free
+                    ? "Confirm free enrollment"
+                    : "Continue to Stripe"}{" "}
+                <ArrowRight />
+              </button>
+            </>
+          ) : modal === "confirmed" ? (
+            <>
+              <p role="status">{course.title} is now in My learning.</p>
+              {start}
+            </>
+          ) : modal?.videoUrl ? (
+            <video controls playsInline src={modal.videoUrl} />
+          ) : (
+            <p className="whitespace-pre-wrap">{modal?.content}</p>
+          )}
+        </dialog>
+      </div>
+    </main>
+  );
+}

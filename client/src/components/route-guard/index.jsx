@@ -1,10 +1,9 @@
+import Studio from "./studio";
 import { Navigate, useLocation } from "react-router-dom";
 import { Fragment } from "react";
 
 function RouteGuard({ authenticated, user, element }) {
   const location = useLocation();
-
-  console.log(authenticated, user, "useruser");
 
   if (!authenticated && !location.pathname.includes("/auth")) {
     return <Navigate to="/auth" />;
@@ -16,13 +15,29 @@ function RouteGuard({ authenticated, user, element }) {
     return <Navigate to="/home" />;
   }
 
-  if (authenticated && location.pathname.includes("instructor") && !["instructor", "admin"].includes(user.role)) {
+  if (
+    authenticated &&
+    location.pathname.includes("instructor") &&
+    !["instructor", "admin"].includes(user.role)
+  ) {
     return <Navigate to="/home" />;
   }
-  if (authenticated && location.pathname.includes("admin") && user.role !== "admin") {
-    return <Navigate to={user.role === "instructor" ? "/instructor" : "/home"} />;
+  if (
+    authenticated &&
+    location.pathname.includes("admin") &&
+    user.role !== "admin"
+  ) {
+    return (
+      <Navigate to={user.role === "instructor" ? "/instructor" : "/home"} />
+    );
   }
 
+  if (/^\/(admin|instructor)(\/|$)/.test(location.pathname))
+    return (
+      <Studio>
+        <Fragment key={location.pathname + location.search}>{element}</Fragment>
+      </Studio>
+    );
   return <Fragment>{element}</Fragment>;
 }
 

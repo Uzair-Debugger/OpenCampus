@@ -1,0 +1,439 @@
+.campus {
+  --pine: #103d36;
+  --gold: #e7cc94;
+  --paper: #fffefa;
+  --rule: #dedfd9;
+  --secondary: #53655e;
+  font:
+    15px/1.5 "Inter Variable",
+    sans-serif;
+  color: #122f2a;
+  overflow-wrap: anywhere;
+}
+.campus-wrap {
+  width: min(1160px, 90%);
+  margin: auto;
+}
+.campus :focus-visible {
+  outline: 3px solid #168574;
+  outline-offset: 3px;
+}
+.campus button,
+.campus .resume,
+.campus .heading a,
+.campus .wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.campus button {
+  background: transparent;
+  min-width: 44px;
+}
+.campus button:hover,
+.campus a:not(.resume):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.campus svg {
+  width: 19px;
+  height: 19px;
+}
+.campus-head {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.campus-head .campus-wrap,
+.campus .spread,
+.campus nav,
+.campus .tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.campus-head .campus-wrap {
+  height: 76px;
+}
+.campus .wordmark,
+.campus h1,
+.campus h2 {
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.campus .wordmark {
+  font-size: 24px;
+  letter-spacing: -1.2px;
+  font-weight: 650;
+}
+.campus .wordmark img {
+  width: 33px;
+}
+.campus nav {
+  margin-right: auto;
+  margin-left: 6%;
+  height: 100%;
+  gap: 30px;
+}
+.campus nav a {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--secondary);
+  border-bottom: 2px solid transparent;
+}
+.campus nav .selected {
+  color: var(--pine);
+  border-color: currentColor;
+}
+.campus .search {
+  width: 224px;
+  background: #f5f5f0;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 400;
+  padding: 0 12px;
+  margin-right: 12px;
+}
+.campus kbd {
+  margin-left: auto;
+  border: 1px solid #d7dad4;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.campus .tools button {
+  position: relative;
+}
+.campus .tools b {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: var(--pine);
+  color: white;
+  border-radius: 20px;
+  padding: 1px 5px;
+  font-size: 11px;
+}
+.campus .account span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #deebe3;
+  color: var(--pine);
+}
+.campus .menu {
+  display: none;
+}
+.campus dialog {
+  margin: auto;
+  width: min(92%, 460px);
+  background: var(--paper);
+  color: inherit;
+  padding: 22px;
+  border-radius: 16px;
+  max-height: 85dvh;
+}
+.campus dialog::backdrop {
+  background: #102c2866;
+}
+.campus dialog a,
+.campus dialog article {
+  display: block;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.campus dialog button {
+  padding: 0 10px;
+}
+.campus dialog input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #859790;
+  border-radius: 8px;
+  margin: 14px 0;
+  font-size: 16px;
+}
+.campus-home {
+  background: #faf9f5;
+  min-height: 100vh;
+  padding: 40px 0 60px;
+}
+.campus .intro {
+  margin-bottom: 26px;
+  gap: 16px;
+}
+.campus h1 {
+  font-size: 44px;
+  font-weight: 450;
+}
+.campus .summary {
+  font-size: 14px;
+  font-weight: 600;
+  flex: none;
+}
+.campus .summary svg {
+  display: inline;
+  width: 16px;
+}
+.campus .summary small {
+  display: block;
+  font-weight: 400;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.campus .feature,
+.campus .loading {
+  background: var(--pine) url("/campus/campus.svg") right bottom / auto 300px
+    no-repeat;
+  border-radius: 14px;
+  color: white;
+  padding: 38px 44px;
+  min-height: 300px;
+}
+.campus .feature > * {
+  max-width: 52%;
+}
+.campus .kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.7px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.campus .kicker:before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+}
+.campus h2 {
+  font-size: 29px;
+  font-weight: 500;
+}
+.campus .feature h2 {
+  font-size: 38px;
+  font-weight: 450;
+  margin: 19px 0 9px;
+}
+.campus .feature p {
+  color: #e0e8e3;
+}
+.campus .completion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  margin-top: 18px;
+}
+.campus .completion span {
+  flex: 1;
+  height: 5px;
+  background: #e8ebe7;
+  border-radius: 9px;
+}
+.campus .completion i {
+  display: block;
+  height: 100%;
+  background: var(--pine);
+  border-radius: 9px;
+}
+.campus .feature .completion {
+  width: 350px;
+}
+.campus .feature .completion span {
+  background: #ffffff40;
+}
+.campus .feature i {
+  background: var(--gold);
+}
+.campus .resume {
+  margin-top: 22px;
+  padding: 0 20px;
+  background: #fff9ea;
+  color: var(--pine);
+  border-radius: 7px;
+  min-height: 46px;
+}
+.campus .resume:hover {
+  background: #f6e5c0;
+}
+.campus .resume svg {
+  width: 16px;
+}
+.campus .heading {
+  margin: 34px 0 16px;
+}
+.campus .shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.campus .tile {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.campus .tile img {
+  width: 100%;
+  aspect-ratio: 2.6;
+  object-fit: cover;
+}
+.campus .tile div:not(.completion) {
+  padding: 19px;
+}
+.campus h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.campus .tile p {
+  color: var(--secondary);
+  margin-top: 6px;
+}
+.campus .subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.campus .subjects a {
+  padding: 11px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus .tile {
+    transition: transform 0.18s;
+  }
+  .campus .tile:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 1140px) {
+  .campus .feature,
+  .campus .loading {
+    background-position: right -90px bottom;
+  }
+  .campus .feature h2 {
+    font-size: 34px;
+  }
+  .campus .search {
+    width: 44px;
+    padding: 0;
+    background: none;
+    border: 0;
+    margin: 0;
+  }
+  .campus .search span,
+  .campus kbd {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .campus .feature,
+  .campus .loading {
+    background-size: auto 220px;
+    background-position: right -55px bottom;
+  }
+  .campus .feature {
+    padding: 32px;
+  }
+  .campus .shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campus h1 {
+    font-size: 36px;
+  }
+}
+@media (max-width: 850px) {
+  .campus nav,
+  .campus .account {
+    display: none;
+  }
+  .campus .menu {
+    display: flex;
+  }
+  .campus-head .campus-wrap {
+    height: 66px;
+  }
+  .campus .feature {
+    background-size: 49% auto;
+    background-position: right bottom;
+  }
+}
+@media (max-width: 680px) {
+  .campus-home {
+    padding-top: 26px;
+  }
+  .campus .intro {
+    margin-bottom: 20px;
+  }
+  .campus h1 {
+    font-size: clamp(25px, 7.6vw, 34px);
+  }
+  .campus .wordmark {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .campus .wordmark img {
+    width: 25px;
+  }
+  .campus .summary {
+    display: none;
+  }
+  .campus .feature,
+  .campus .loading {
+    padding: 24px 20px min(47vw, 224px);
+    background-size: min(100%, 430px) auto;
+    background-position: center bottom;
+  }
+  .campus .feature > * {
+    max-width: 100%;
+  }
+  .campus .feature h2 {
+    font-size: 28px;
+  }
+  .campus .feature p {
+    font-size: 14px;
+  }
+  .campus h2 {
+    font-size: 24px;
+  }
+  .campus .heading {
+    margin: 20px 0 10px;
+  }
+  .campus .shelf {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 350px) {
+  .campus-head .campus-wrap {
+    width: 96%;
+  }
+  .campus .wordmark {
+    font-size: 17px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1040px) {
+  .campus .feature {
+    background-size: auto 265px;
+  }
+}
+.campus .feature :focus-visible {
+  outline-color: var(--gold);
+}

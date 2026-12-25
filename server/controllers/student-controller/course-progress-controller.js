@@ -38,8 +38,8 @@ const markCurrentLectureAsViewed = async (req, res) => {
           durationSeconds: Math.max(0, Number(durationSeconds) || 0),
           viewed: true,
           dateViewed: new Date(),
-          completed: shouldComplete,
-          ...(shouldComplete ? { completedAt: new Date() } : {}),
+          // Replaying a lesson must not undo its completion.
+          ...(shouldComplete ? { completed: true, completedAt: new Date() } : {}),
         },
       },
       { upsert: true, new: true, setDefaultsOnInsert: true }

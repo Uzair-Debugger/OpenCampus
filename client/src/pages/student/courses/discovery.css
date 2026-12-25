@@ -1,0 +1,474 @@
+.discovery {
+  background: #faf9f5;
+  min-height: 100vh;
+  padding: 32px 0 72px;
+}
+.discovery .explore-banner,
+.discovery .overview {
+  background: var(--pine);
+  color: #fff9ea;
+  border-radius: 16px;
+  padding: 36px 40px;
+}
+.discovery .explore-banner {
+  background: var(--pine) url("/campus/campus.svg") right bottom/auto 100%
+    no-repeat;
+}
+.discovery .explore-banner form,
+.discovery .catalog-tools,
+.discovery .tile footer,
+.discovery .tile footer span,
+.discovery .facts,
+.discovery .facts span,
+.discovery .back,
+.discovery .lesson,
+.discovery .order-line,
+.discovery .chips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.discovery .explore-banner form {
+  margin-top: 22px;
+  background: white;
+  border-radius: 10px;
+  padding: 5px 5px 5px 16px;
+  color: var(--pine);
+  width: min(56%, 540px);
+}
+.discovery form input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+.discovery form button,
+.discovery .pine-action,
+.discovery .community button.bg-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px;
+  background: var(--pine);
+  color: white;
+  min-height: 46px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.discovery form button {
+  background: var(--gold);
+  color: var(--pine);
+}
+.discovery .catalog-tools {
+  margin: 26px 0 20px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.discovery .catalog-tools > span {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.discovery select,
+.discovery .filter-button,
+.discovery nav button {
+  border: 1px solid #b4beb8;
+  background: var(--paper);
+  padding: 0 15px;
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.discovery select {
+  margin-left: auto;
+}
+.discovery .chips {
+  order: 4;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.discovery .chips button {
+  padding: 0 14px;
+  background: #e1ede5;
+  border-radius: 8px;
+}
+.discovery .chips svg,
+.discovery .tile svg,
+.discovery .lesson svg {
+  width: 16px;
+  height: 16px;
+}
+.discovery .filter-body {
+  max-height: 54dvh;
+  overflow: auto;
+  margin: 10px 0;
+}
+.discovery fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+  margin: 10px 0;
+}
+.discovery legend {
+  font-weight: 600;
+}
+.discovery .filter-body label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.discovery .filter-body input {
+  accent-color: var(--pine);
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+.discovery .tile {
+  display: flex;
+  flex-direction: column;
+}
+.discovery .tile > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.discovery .tile small {
+  color: #396350;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.035em;
+}
+.discovery .tile h3 {
+  margin: 6px 0 3px;
+  font:
+    550 24px/1.16 "Source Serif 4 Variable",
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+.discovery .tile p {
+  margin: 0 0 20px;
+}
+.discovery .tile footer {
+  border-top: 1px solid var(--rule);
+  margin-top: auto;
+  padding-top: 14px;
+  justify-content: space-between;
+}
+.discovery .tile footer span {
+  color: var(--secondary);
+  font-size: 13px;
+  gap: 6px;
+}
+.discovery .tile footer strong {
+  font-size: 17px;
+}
+.discovery nav {
+  display: flex;
+  justify-content: center;
+  margin: 30px auto;
+  gap: 14px;
+}
+.discovery button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.discovery .back {
+  width: fit-content;
+  margin-bottom: 20px;
+  font-weight: 550;
+  min-height: 36px;
+}
+.course-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 33%;
+  gap: 26px 30px;
+  align-items: start;
+}
+.discovery .overview h1 {
+  margin: 18px 0 12px;
+}
+.overview p {
+  color: #e1ebe5;
+  font-size: 17px;
+}
+.discovery .facts {
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  padding: 22px 0;
+  border-bottom: 1px solid #ffffff40;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+.facts svg {
+  color: var(--gold);
+}
+.enroll-box,
+.course-body section,
+.discovery .community > div,
+.receipt {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.enroll-box {
+  position: sticky;
+  top: 24px;
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.course-cover {
+  position: relative;
+}
+.course-cover img {
+  width: 100%;
+  aspect-ratio: 1.75;
+  object-fit: cover;
+}
+.discovery .course-cover button {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: 44px;
+  padding: 0 17px;
+  border-radius: 30px;
+  background: #103d36ef;
+  color: white;
+}
+.purchase {
+  padding: 24px;
+}
+.purchase p,
+.discovery dialog p,
+.receipt p {
+  margin-top: 14px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.purchase p {
+  text-align: center;
+}
+.purchase p[role="status"] {
+  margin: 0 0 16px;
+  background: #faf1d9;
+  padding: 12px;
+}
+.discovery .purchase h2 {
+  font-size: 34px;
+}
+.discovery .pine-action {
+  width: 100%;
+  margin-top: 18px;
+}
+.discovery dialog .spread .pine-action {
+  width: auto;
+  margin-top: 0;
+}
+.discovery .pine-action:hover {
+  background: #215548;
+}
+.discovery dialog .order-line {
+  padding: 22px 0;
+  border-block: 1px solid var(--rule);
+  margin: 18px 0;
+}
+.order-line img {
+  width: 28%;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.discovery .order-line p {
+  margin-top: 4px;
+}
+.discovery dialog video {
+  width: 100%;
+  margin-top: 16px;
+  max-height: 55vh;
+}
+.discovery dialog:has(video) {
+  width: min(92%, 800px);
+}
+.discovery [role="alert"] {
+  color: #973826;
+}
+.course-body section {
+  padding: 28px;
+  margin-bottom: 22px;
+}
+.course-body h2 {
+  margin-bottom: 20px;
+}
+.course-body h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.objectives {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.objectives li {
+  display: flex;
+  gap: 12px;
+}
+.discovery svg {
+  flex: none;
+}
+.objectives svg {
+  color: #267051;
+  margin-top: 2px;
+}
+.discovery .lesson {
+  border-top: 1px solid var(--rule);
+  padding: 8px 0;
+  min-height: 58px;
+  gap: 16px;
+}
+.lesson span {
+  flex: 1;
+}
+.lesson small,
+.lesson svg {
+  color: var(--secondary);
+}
+.discovery .community :is(input, textarea, select) {
+  min-width: 0;
+  width: 100%;
+}
+.discovery .community button {
+  white-space: normal;
+}
+.discovery .community .bg-primary {
+  padding: 0 10px;
+}
+.receipt,
+.no-results {
+  width: min(90%, 540px);
+  padding: 32px;
+  margin: 6vh auto;
+  text-align: center;
+}
+.discovery .no-results p {
+  margin-top: 16px;
+}
+@media (max-width: 1000px) {
+  .course-layout {
+    grid-template-columns: minmax(0, 1fr) 36%;
+    gap: 20px;
+  }
+  .discovery .overview,
+  .course-body section,
+  .purchase {
+    padding: 22px;
+  }
+  .objectives {
+    grid-template-columns: 1fr;
+  }
+  .discovery .explore-banner {
+    background-size: 43% auto;
+  }
+  .discovery .community .grid {
+    grid-template-columns: 1fr;
+  }
+  .discovery .community input {
+    grid-column: auto;
+  }
+}
+@media (max-width: 760px) {
+  .course-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .enroll-box {
+    position: static;
+  }
+  .discovery {
+    padding-top: 18px;
+  }
+  .discovery .overview h1 {
+    font-size: 32px;
+  }
+  .overview p {
+    font-size: 15px;
+  }
+  .discovery .facts {
+    padding: 15px 0;
+    margin-bottom: 14px;
+    gap: 9px 14px;
+    font-size: 13px;
+  }
+  .discovery .back {
+    margin-bottom: 10px;
+  }
+  .discovery .explore-banner {
+    padding: 22px 18px;
+    background-size: 140px auto;
+    background-position: right -15px top 0;
+  }
+  .discovery .explore-banner h1 {
+    font-size: 28px;
+    max-width: 66%;
+  }
+  .discovery .explore-banner form {
+    width: 100%;
+    margin-top: 22px;
+    position: relative;
+    padding-left: 10px;
+    gap: 5px;
+  }
+  .discovery form button {
+    padding: 0 12px;
+  }
+  .discovery .catalog-tools {
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .discovery .catalog-tools > span {
+    order: 3;
+    width: 100%;
+  }
+  .discovery .catalog-tools select,
+  .discovery .filter-button {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .course-cover img {
+    aspect-ratio: 2.65;
+  }
+  .discovery .purchase h2 {
+    font-size: 28px;
+  }
+  .discovery .purchase {
+    padding: 16px 20px;
+  }
+  .purchase .pine-action {
+    margin-top: 10px;
+  }
+  .discovery .lesson {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .discovery .community .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 430px) {
+  .discovery fieldset {
+    grid-template-columns: 1fr;
+  }
+  .discovery .explore-banner {
+    background-size: 108px auto;
+  }
+  .discovery .explore-banner form > svg {
+    display: none;
+  }
+}

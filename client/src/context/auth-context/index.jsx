@@ -24,8 +24,14 @@ export default function AuthProvider({ children }) {
     setAuthMessage("");
     try {
       const data = await registerService(signUpFormData);
-      setSignInFormData({ ...signInFormData, userEmail: signUpFormData.userEmail });
-      setAuthMessage(data?.message || "Account created successfully.");
+      if (!data?.success) {
+        setAuthError(data?.message || "Unable to create account.");
+        return false;
+      }
+      setSignInFormData({ ...initialSignInFormData, userEmail: signUpFormData.userEmail.trim() });
+      setSignUpFormData(initialSignUpFormData);
+      setAuthMessage("Account created. Enter your password to sign in.");
+      return true;
     } catch (error) {
       setAuthError(error?.response?.data?.message || "Unable to create account.");
     } finally {
@@ -42,6 +48,8 @@ export default function AuthProvider({ children }) {
       const data = await loginService(signInFormData);
       if (data.success) {
         sessionStorage.setItem("accessToken", JSON.stringify(data.data.accessToken));
+        setSignInFormData(initialSignInFormData);
+        setSignUpFormData(initialSignUpFormData);
         setAuth({ authenticate: true, user: data.data.user });
       } else {
         setAuth({ authenticate: false, user: null });
@@ -114,6 +122,7 @@ export default function AuthProvider({ children }) {
         handleRegisterUser,
         handleLoginUser,
         auth,
+        updateName: (userName) => setAuth(current => current.user ? { ...current, user: { ...current.user, userName } } : current),
         resetCredentials,
         authLoading,
         authError,
