@@ -21,6 +21,7 @@ import StudentAnalyticsPage from "./pages/student/analytics";
 import StudentCertificatesPage from "./pages/student/certificates";
 import CertificateViewPage from "./pages/student/certificates/view";
 import CertificateVerificationPage from "./pages/certificate-verification";
+import PreJoinPage from "./pages/live-class/pre-join";
 
 function App() {
   const { auth } = useContext(AuthContext);
@@ -37,6 +38,17 @@ function App() {
           />
         }
       />
+      <Route
+        path="/live/preview"
+        element={
+          <RouteGuard
+            element={<PreJoinPage />}
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+          />
+        }
+      />
+
       <Route
         path="/instructor"
         element={
