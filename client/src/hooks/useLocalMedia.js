@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 function release(stream) {
-  stream?.getTracks().forEach(track => track.stop());
+  stream?.getTracks().forEach((track) => track.stop());
 }
 
 export default function useLocalMedia() {
@@ -11,6 +11,24 @@ export default function useLocalMedia() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
+  const [enabled, setEnabled] = useState({ audio: true, video: true });
+
+  function toggle(kind) {
+    const track = current.current?.getTracks().find((t) => t.kind === kind);
+    if (!track || track.readyState !== "live") return;
+
+    track.enabled = !track.enabled;
+    const value = track.enabled;
+    setEnabled((prev) => ({ ...prev, [kind]: value }));
+  }
+
+  const [devices, setDevices] = useState([]);
+  const [selected, setSelected] = useState({ audio: "", video: "" });
+
+  function constraint(kind) {
+    const id = selected[kind];
+    return id ? { deviceId: { exact: id } } : true;
+  }
   function stop() {
     request.current++;
     release(current.current);
@@ -32,8 +50,8 @@ export default function useLocalMedia() {
 
     try {
       const next = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
+        video: constraint("video"),
+        audio: constraint("audio"),
       });
 
       if (id !== request.current) {
@@ -43,6 +61,16 @@ export default function useLocalMedia() {
 
       current.current = next;
       setStream(next);
+      setEnabled({ audio: true, video: true });
+      navigator.mediaDevices
+        .enumerateDevices()
+        .then((list) => {
+          if (id === request.current) setDevices(list);
+        })
+        .catch(() => {
+          if (id === request.current)
+            setError("Preview works. Device list unavailable.");
+        });
 
       for (const track of next.getTracks()) {
         track.onended = () => {
@@ -54,6 +82,9 @@ export default function useLocalMedia() {
     } catch (err) {
       if (id !== request.current) return;
       const messages = {
+        OverconstrainedError:
+          "Device unavailable. Select Browser default and retry.",
+
         NotAllowedError: "Allow camera and microphone access in site settings.",
         NotFoundError: "Check that both devices are connected.",
         NotReadableError: "Check OS permissions or close other camera apps.",
@@ -65,12 +96,24 @@ export default function useLocalMedia() {
   }
 
   useEffect(() => {
+    const counter = request;
     return () => {
-      request.current++;
+      counter.current++;
       release(current.current);
       current.current = null;
     };
   }, []);
 
-  return { stream, pending, error, start, stop };
+  return {
+    stream,
+    pending,
+    error,
+    start,
+    stop,
+    enabled,
+    toggle,
+    devices,
+    selected,
+    setSelected,
+  };
 }
