@@ -1,3 +1,4 @@
+import { Recorder } from "./Recording";
 import Panel from "./Panel";
 import { useState, useEffect, useRef, useContext } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -87,6 +88,7 @@ function Meeting({ id, devices, leave }) {
   );
   const [messages, chat] = useState([]),
     [poll, vote] = useState(null);
+  const [locked, setLocked] = useState(false);
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState("Connecting…");
   const [error, fail] = useState("");
@@ -184,8 +186,13 @@ function Meeting({ id, devices, leave }) {
     <main className="theatre">
       <header className="lecture-bar">
         <strong>OpenCampus · {status}</strong>
+        {people.some((p) => p.recording) && <b role="status">● Recording</b>}
+        {self?.host && status === "Live" && (
+          <Recorder {...{ id, room, socket, setLocked }} />
+        )}
         {self?.host && (
           <button
+            disabled={locked}
             onClick={async () => {
               if (confirm("End class for everyone?"))
                 try {
@@ -198,7 +205,9 @@ function Meeting({ id, devices, leave }) {
             End class
           </button>
         )}
-        <button onClick={() => leave("You left the class.")}>Leave</button>
+        <button disabled={locked} onClick={() => leave("You left the class.")}>
+          Leave
+        </button>
       </header>
       {error && <p role="alert">{error}</p>}
       {status === "Live" && (

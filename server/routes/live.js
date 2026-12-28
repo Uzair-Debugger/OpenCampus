@@ -78,4 +78,5 @@ router.get(
       .lean();
   }),
 );
+router.use("/:id/replays", require("../live/replays"));
 module.exports = router;
