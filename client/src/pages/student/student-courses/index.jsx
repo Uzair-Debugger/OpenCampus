@@ -56,6 +56,7 @@ export default function StudentCoursesPage() {
       <div className="campus-wrap">
         <div className="library-title">
           <h1>My courses</h1>
+          <Link to="/live">Live classes <ArrowUpRight /></Link>
           <Link to="/dashboard">Dashboard <ArrowUpRight /></Link>
           <Link to="/courses">
             Explore courses <ArrowUpRight />

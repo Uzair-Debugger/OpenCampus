@@ -64,7 +64,7 @@ function Stage({ room }) {
     </div>
   );
 }
-function Meeting({ id, devices, leave }) {
+function Meeting({ id, devices, leave, title }) {
   const { auth } = useContext(AuthContext);
   const [room] = useState(
     () =>
@@ -185,7 +185,9 @@ function Meeting({ id, devices, leave }) {
   return (
     <main className="theatre">
       <header className="lecture-bar">
-        <strong>OpenCampus · {status}</strong>
+        <strong>
+          {title} · {status}
+        </strong>
         {people.some((p) => p.recording) && <b role="status">● Recording</b>}
         {self?.host && status === "Live" && (
           <Recorder {...{ id, room, socket, setLocked }} />
@@ -243,6 +245,28 @@ function Meeting({ id, devices, leave }) {
 }
 export default function Classroom() {
   const { id } = useParams();
+  return <Lobby key={id} id={id} />;
+}
+function Lobby({ id }) {
+  const [title, setTitle] = useState("");
+  useEffect(() => {
+    let active = true;
+    api
+      .get("/api/live/" + id)
+      .then(({ data }) => {
+        if (!active) return;
+        const { session } = data.data;
+        if (session.status !== "live") leave("This class is not live.");
+        else setTitle(session.title);
+      })
+      .catch(() => {
+        if (active)
+          leave("Unable to open this class. Check enrollment and sign-in.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
   const [devices, join] = useState(null);
   const [message, leave] = useState("");
   if (message)
@@ -252,12 +276,14 @@ export default function Classroom() {
         <Link to="/live">Return to classes</Link>
       </main>
     );
+  if (!title) return <p role="status">Checking access…</p>;
   return devices ? (
-    <Meeting key={id} id={id} devices={devices} leave={leave} />
+    <Meeting title={title} key={id} id={id} devices={devices} leave={leave} />
   ) : (
     <>
-      <div className="campus-wrap">
+      <div className="campus-wrap live-heading">
         <Link to="/live">← Live classes</Link>
+        <h2>{title}</h2>
       </div>
       <PreJoinPage join={join} />
     </>
