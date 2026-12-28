@@ -75,7 +75,9 @@ if (require.main === module) {
     });
   mongoose.connection.once("open", () => {
     startDeadlineNotifier();
-    app.listen(PORT, () => {
+    const httpServer = require("node:http").createServer(app);
+    require("./live/socket").attach(httpServer, app, env.clientUrl);
+    httpServer.listen(PORT, () => {
       console.info(JSON.stringify({ level: "info", event: "server_started", port: PORT }));
     });
   });
