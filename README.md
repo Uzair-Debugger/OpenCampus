@@ -1,12 +1,19 @@
 # 🎓 OpenCampus
 
-**OpenCampus** is a full-stack Learning Management System built with the MERN stack. Instructors create and moderate courses, students enroll (free or paid), learn with progress tracking, and admins manage the platform. Payments are processed with **Stripe Checkout** — the previous PayPal integration has been replaced.
+<p align="center"><img src="client/public/campus/campus.svg" width="460" alt="OpenCampus campus illustration"></p>
+
+OpenCampus is a MERN learning platform for self-paced courses and live teaching.
+Instructors publish lessons, host classes and grade assessments. Students enroll, join
+discussions, track progress and earn certificates. Admins moderate courses and reviews.
+
+[Run a live classroom](#live-classroom) · [Pre-merge checklist](#before-merging)
 
 ---
 
 ## 🚀 Features
 
 ### Instructor
+- Schedule live classes, approve screen sharing, moderate participants and review attendance.
 - Course creation and editing with **Free/Paid pricing toggle** (free courses are normalized to `pricing = 0`, `isFree = true`).
 - Ordered modules with video and text lessons, free previews, and rich course details.
 - Structured curriculum authoring with validation and server-side ownership checks.
@@ -17,6 +24,7 @@
 - Canonical analytics for owned courses: unique enrollments, confirmed revenue, completion, engagement, grade distribution, and submission backlog.
 
 ### Student
+- Join live classes, present with approval, participate in polls and watch saved clips.
 - Browse, search, filter, and sort published courses.
 - **Paid enrollment** through Stripe Checkout or **free enrollment** with no payment step.
 - Video streaming with lesson progress, completion, and resume support.
@@ -118,6 +126,7 @@ OpenCampus/
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/check-auth`
 
 ### Instructor
+- Schedule live classes, approve screen sharing, moderate participants and review attendance.
 - `POST /instructor/course/add`, `GET /instructor/course/get`, `GET /instructor/course/get/details/:id`, `PUT /instructor/course/update/:id`
 - `POST /instructor/course/:id/submit-for-review` — submit for admin moderation
 - `POST /media/upload-lecture`, `POST /media/bulk-upload`, `DELETE /media/delete/:id`
@@ -147,20 +156,110 @@ OpenCampus/
 
 ---
 
+## Live classroom
+
+An instructor schedules a class inside a published course. Enrolled students can join with
+their camera and microphone off, raise a hand, chat, vote and request permission to present.
+LiveKit forwards audio, camera and screen tracks. Socket.IO handles classroom events.
+MongoDB stores sessions, attendance intervals and private WebM clips through GridFS.
+
+### Run a class on one computer
+
+Use Node.js 22.12+, a running local MongoDB and two separate Chromium profiles.
+Run commands from the repository root unless a step says otherwise. For this local test
+you can leave Stripe, Cloudinary and LiveKit Cloud unconfigured.
+
+**1. Install dependencies and prepare the environment.**
+
+```sh
+npm ci --prefix server
+npm ci --prefix client
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Copy [server/.env.example](server/.env.example) to `server/.env` only if the file is missing.
+Edit the existing entries once. Use the generated value for JWT_SECRET. The optional
+DEMO_PASSWORD is a new password you choose for seeded accounts. Remove it after seeding.
+
+```dotenv
+MONGO_URI=mongodb://127.0.0.1:27017/opencampus_demo
+PORT=5000
+JWT_SECRET=<paste-generated-value>
+CLIENT_URL=http://localhost:5173
+LIVEKIT_URL=ws://127.0.0.1:7880
+LIVEKIT_API_KEY=devkey
+LIVEKIT_API_SECRET=secret
+LIVEKIT_HTTP_URL=
+DEMO_DB=opencampus_demo
+DEMO_PASSWORD=<choose-at-least-16-characters>
+```
+
+These LiveKit credentials are public development defaults. Keep the service on loopback.
+The API derives the HTTP endpoint from LIVEKIT_URL when LIVEKIT_HTTP_URL is empty.
+Keep secrets out of Git and Vite. The client defaults to `VITE_API_URL=http://localhost:5000`.
+
+**2. Prepare accounts.** For a new, empty local demo database run this once.
+The seed script reads process variables, so load the file explicitly.
+
+```sh
+node --env-file=server/.env server/scripts/seed-campus.js
+```
+
+If you already have course data, keep your existing MONGO_URI, skip seeding and use the
+owner of a published course and a student with active or completed enrollment in that course.
+
+**3. Start three terminals.** Install [LiveKit Server](https://docs.livekit.io/home/self-hosting/local/)
+using Homebrew on macOS (`brew install livekit`) or the matching
+[release archive](https://github.com/livekit/livekit/releases) on Windows or Linux.
+Extract the executable and add its directory to PATH. On Windows you can also run
+`.\livekit-server.exe` from its extracted folder. The server is separate from the npm SDKs.
+
+| Terminal | Run | Expected result |
+|---|---|---|
+| 1 | `livekit-server --dev --bind 127.0.0.1` | Media service listens locally on port 7880 |
+| 2 | `npm start --prefix server` | MongoDB connects and Express starts on port 5000 |
+| 3 | `npm run dev --prefix client -- --port 5173 --strictPort` | Open http://localhost:5173 |
+
+### Before merging
+
+Use a regular window for `instructor@example.com` and an incognito window for
+`student1@example.com`. Both use the password you chose. Use headphones and test
+one microphone at a time to avoid feedback.
+
+- [ ] **Schedule.** In `/live`, choose Full-Stack Web Development, enter a title and local time, then select **Schedule**. Verify the student sees the class. Cancel a spare session and check it cannot be joined.
+- [ ] **Join.** Select **Start class**, then **Join class** in both profiles. Refresh the student list if needed. Test input selection and join muted. Verify each participant can see and hear the other when enabled.
+- [ ] **Present.** Share an instructor window and stop from the browser. Have the student raise a hand and request sharing. Approve, let the student choose a window, then revoke. The shared stage should clear.
+- [ ] **Interact.** Exchange chat messages, ask a yes/no poll and change the student's vote. The total should remain one. Mute the student and have them unmute themselves.
+- [ ] **Record.** With consent, record a short narrated clip. Verify the recording indicator, select **Stop and save** and wait for **Replay saved** before leaving.
+- [ ] **Recover.** Leave and rejoin as the student. The class should remain live and attendance should show separate visits. Try a duplicate join from a second tab.
+- [ ] **Finish.** End class as instructor. Both participants should exit. Check attendance as instructor and play the saved clip as student from `/live`. Confirm the old room URL cannot rejoin.
+- [ ] **Check access.** In a separate live session test removal and try rejoining. A signed-in, unenrolled account should also be denied even with the direct link.
+
+If preview works but joining fails, check the server values for LIVEKIT_URL,
+LIVEKIT_API_KEY and LIVEKIT_API_SECRET, then restart Express. If chat works without media,
+check browser permissions, audio autoplay and the LiveKit network interface. If the camera is
+busy in the second profile, turn it off in the first or use a second input.
+
+**Scope.** Browser recording stops around 110 MiB or 12 minutes. Chat, hands and polls are
+temporary and use one Node process. Test real networks, HTTPS/WSS, TURN and capacity
+before deployment. For automated testing, see [the two-user Playwright script](server/scripts/check-live.py).
+
+---
+
 ## 🛠️ Installation & Setup
 
 ### Prerequisites
-- Node.js >= 18
+- Node.js 22.12+ recommended
 - MongoDB (local or Atlas)
-- Stripe account (test mode keys are enough for development)
-- Cloudinary account
+- Stripe test account for paid checkout
+- Cloudinary account for course media uploads
 
 ### Backend
 
 ```bash
 cd OpenCampus/server
 npm install
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 Configure `server/.env`:
@@ -235,7 +334,7 @@ Set `VITE_API_URL` in `client/.env` if the API is not at `http://localhost:5000`
 
 ## 🔮 Roadmap
 
-### Next: AI & advanced learning
+### Further learning tools
 - Provider-backed AI lesson summaries and study notes.
 - RAG course assistant grounded in enrolled course content.
 - AI-generated quizzes and flashcards.
@@ -247,7 +346,7 @@ Set `VITE_API_URL` in `client/.env` if the API is not at `http://localhost:5000`
 - Password reset, rate limiting, and account lockout.
 - MongoDB-backed integration/E2E tests and protected/signed media delivery.
 
-Live classrooms/WebRTC are deferred; community is intentionally async only.
+For larger live classes, validate SFU bandwidth, shared room state and long-form recording.
 
 ---
 
