@@ -59,6 +59,7 @@ app.use("/student/course-progress", studentCourseProgressRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/certificates", certificateRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/live", require("./routes/live"));
 app.use("/api", learningRoutes);
 
 app.use(notFound);
