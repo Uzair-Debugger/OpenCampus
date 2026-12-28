@@ -59,6 +59,7 @@ app.use("/student/course-progress", studentCourseProgressRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/certificates", certificateRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/live", require("./routes/live"));
 app.use("/api", learningRoutes);
 
 app.use(notFound);
@@ -74,7 +75,9 @@ if (require.main === module) {
     });
   mongoose.connection.once("open", () => {
     startDeadlineNotifier();
-    app.listen(PORT, () => {
+    const httpServer = require("node:http").createServer(app);
+    require("./live/socket").attach(httpServer, app, env.clientUrl);
+    httpServer.listen(PORT, () => {
       console.info(JSON.stringify({ level: "info", event: "server_started", port: PORT }));
     });
   });

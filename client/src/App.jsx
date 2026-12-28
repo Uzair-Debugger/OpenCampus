@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import LiveClasses from "./pages/live-class";
 import { Route, Routes } from "react-router-dom";
 import AuthPage from "./pages/auth";
 import RouteGuard from "./components/route-guard";
@@ -21,12 +23,38 @@ import StudentAnalyticsPage from "./pages/student/analytics";
 import StudentCertificatesPage from "./pages/student/certificates";
 import CertificateViewPage from "./pages/student/certificates/view";
 import CertificateVerificationPage from "./pages/certificate-verification";
+import PreJoinPage from "./pages/live-class/pre-join";
 
+const Classroom = lazy(() => import("./pages/live-class/room"));
 function App() {
   const { auth } = useContext(AuthContext);
 
   return (
     <Routes>
+      <Route
+        path="/live/room/:id"
+        element={
+          <RouteGuard
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+            element={
+              <Suspense fallback={<p>Opening classroom…</p>}>
+                <Classroom />
+              </Suspense>
+            }
+          />
+        }
+      />
+      <Route
+        path="/live"
+        element={
+          <RouteGuard
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+            element={<LiveClasses />}
+          />
+        }
+      />
       <Route
         path="/auth"
         element={
@@ -37,6 +65,17 @@ function App() {
           />
         }
       />
+      <Route
+        path="/live/preview"
+        element={
+          <RouteGuard
+            element={<PreJoinPage />}
+            authenticated={auth?.authenticate}
+            user={auth?.user}
+          />
+        }
+      />
+
       <Route
         path="/instructor"
         element={
@@ -108,8 +147,14 @@ function App() {
         }
       />
       {/* Public verification must remain accessible without authentication. */}
-      <Route path="/verify-certificate" element={<CertificateVerificationPage />} />
-      <Route path="/verify-certificate/:verificationId" element={<CertificateVerificationPage />} />
+      <Route
+        path="/verify-certificate"
+        element={<CertificateVerificationPage />}
+      />
+      <Route
+        path="/verify-certificate/:verificationId"
+        element={<CertificateVerificationPage />}
+      />
       <Route
         path="/"
         element={
@@ -133,12 +178,24 @@ function App() {
           path="course-progress/:id"
           element={<StudentViewCourseProgressPage />}
         />
-        <Route path="course/:id/assessments" element={<CourseAssessmentsPage />} />
-        <Route path="dashboard" element={<StudentAnalyticsPage view="dashboard" key="dashboard" />} />
-        <Route path="profile" element={<StudentAnalyticsPage view="profile" key="profile" />} />
+        <Route
+          path="course/:id/assessments"
+          element={<CourseAssessmentsPage />}
+        />
+        <Route
+          path="dashboard"
+          element={<StudentAnalyticsPage view="dashboard" key="dashboard" />}
+        />
+        <Route
+          path="profile"
+          element={<StudentAnalyticsPage view="profile" key="profile" />}
+        />
         <Route path="analytics" element={<StudentAnalyticsPage />} />
         <Route path="certificates" element={<StudentCertificatesPage />} />
-        <Route path="certificates/:certificateId" element={<CertificateViewPage />} />
+        <Route
+          path="certificates/:certificateId"
+          element={<CertificateViewPage />}
+        />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

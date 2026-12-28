@@ -1,0 +1,287 @@
+.lecture {
+  background: #faf9f5;
+  min-height: 100vh;
+  padding: 16px 0 56px;
+}
+.lecture .campus-wrap {
+  max-width: 1024px;
+}
+.lecture-bar,
+.lecture-actions,
+.plan {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.lecture-bar {
+  padding: 16px 0;
+  font-weight: 550;
+}
+.lecture article {
+  border-bottom: 1px solid var(--rule);
+}
+.lecture h3 {
+  font-weight: 650;
+  font-size: 18px;
+}
+.lecture small,
+.lecture time {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.lecture h2,
+.lecture p,
+.plan {
+  margin-top: 24px;
+}
+.plan {
+  align-items: end;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 20px;
+  border-radius: 16px;
+}
+.plan label {
+  display: grid;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 195px;
+}
+.plan input,
+.plan select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #b2c1b6;
+  padding: 10px;
+  border-radius: 7px;
+  background: white;
+  height: 46px;
+}
+.lecture button,
+.lecture .enter {
+  background: var(--pine);
+  color: white;
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 8px;
+  min-height: 44px;
+}
+.lecture button.outline-action {
+  background: none;
+  color: var(--pine);
+  border: 1px solid var(--rule);
+}
+.lecture button:disabled {
+  opacity: 0.5;
+}
+.lecture [role="alert"] {
+  color: #922d20;
+}
+.theatre {
+  min-height: 100svh;
+  background: #0c2825;
+  color: #fffaf0;
+  font:
+    15px/1.45 "Inter Variable",
+    sans-serif;
+  padding: 8px 3% 32px;
+  overflow-wrap: anywhere;
+}
+.theatre header strong,
+.theatre h2 {
+  font:
+    500 24px "Source Serif 4 Variable",
+    serif;
+}
+.theatre .console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 24%);
+  gap: 20px;
+}
+.theatre aside {
+  background: #fffaf1;
+  color: #103d36;
+  padding: 18px;
+  border-radius: 14px;
+  max-height: 85vh;
+  overflow: auto;
+}
+.theatre button {
+  border-radius: 9px;
+  padding: 10px 16px;
+  min-height: 44px;
+  color: #103d36;
+  background: #e7cc94;
+  font-weight: 600;
+}
+.theatre button:disabled {
+  opacity: 0.6;
+}
+.theatre :focus-visible {
+  outline: 3px solid #40ba9a;
+  outline-offset: 3px;
+}
+.theatre header button {
+  background: #ffd8cc;
+}
+.theatre .cameras,
+.theatre .controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.theatre .controls {
+  position: sticky;
+  bottom: 0;
+  padding: 12px;
+  background: #0c2825;
+}
+.theatre figure {
+  position: relative;
+  background: #16433b;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.theatre figure.speaking {
+  outline: 2px solid #e7cc94;
+}
+.theatre figure b {
+  font:
+    500 44px "Source Serif 4 Variable",
+    serif;
+  color: #e7cc94;
+}
+.cameras figure {
+  width: min(100%, 420px);
+  flex: 1 1 260px;
+  aspect-ratio: 16/10;
+}
+.theatre video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
+.theatre figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #0a211ed9;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.theatre .screen {
+  aspect-ratio: 16/9;
+}
+.theatre [role="alert"] {
+  color: #ffd8cc;
+}
+.live-preview select {
+  max-width: 100%;
+  background: white;
+  padding: 10px;
+  border: 1px solid #c5d1ca;
+  border-radius: 8px;
+}
+.live-preview > div {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .theatre .console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .theatre header strong {
+    font-size: 19px;
+  }
+  .theatre button {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .theatre aside {
+    max-height: none;
+  }
+}
+.theatre aside h2 {
+  margin: 15px 0 8px;
+  font-size: 21px;
+}
+.theatre aside button {
+  padding: 7px 10px;
+  font-size: 13px;
+  margin: 3px 5px 3px 0;
+  background: #e6eee8;
+}
+.theatre aside button[aria-pressed="true"],
+.theatre aside form button {
+  background: #103d36;
+  color: white;
+}
+.theatre aside form {
+  display: flex;
+  gap: 4px;
+  margin: 9px 0;
+}
+.theatre aside input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #aabdb4;
+  border-radius: 7px;
+  padding: 7px;
+}
+.theatre .person {
+  border-bottom: 1px solid #d7ddd7;
+  padding: 10px 0;
+}
+.theatre [role="log"] {
+  max-height: 190px;
+  overflow: auto;
+}
+.lecture summary {
+  cursor: pointer;
+}
+.lecture .replay {
+  width: min(500px, 80vw);
+  display: block;
+}
+.lecture details {
+  max-width: 100%;
+}
+.lecture details[open] {
+  padding: 10px;
+  background: white;
+}
+.lecture-actions {
+  max-width: 100%;
+}
+.live-heading {
+  padding: 18px 0;
+  max-width: 720px;
+  color: #103d36;
+}
+.live-heading h2 {
+  font:
+    500 28px "Source Serif 4 Variable",
+    serif;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.theatre .lecture-bar strong {
+  max-width: min(100%, 440px);
+}
+.theatre button:hover,
+.lecture button:hover {
+  filter: brightness(0.93);
+}
+.theatre button:focus-visible {
+  outline-offset: 2px;
+}
