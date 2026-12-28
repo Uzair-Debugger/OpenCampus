@@ -1,3 +1,4 @@
+import { Replays } from "./Recording";
 import { Attendance } from "./Panel";
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -146,6 +147,7 @@ export default function LiveClasses() {
                             </button>
                           </>
                         )}
+                        {status === "ended" && <Replays id={s._id} />}
                         {status === "live" && (
                           <Link className="enter" to={"/live/room/" + s._id}>
                             Join class →

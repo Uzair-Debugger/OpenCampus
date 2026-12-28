@@ -249,3 +249,17 @@
 .lecture summary {
   cursor: pointer;
 }
+.lecture .replay {
+  width: min(500px, 80vw);
+  display: block;
+}
+.lecture details {
+  max-width: 100%;
+}
+.lecture details[open] {
+  padding: 10px;
+  background: white;
+}
+.lecture-actions {
+  max-width: 100%;
+}

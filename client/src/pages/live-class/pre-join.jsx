@@ -30,6 +30,12 @@ export default function PreJoinPage({ join }) {
     <main className="live-preview">
       <h1>Check your camera and microphone</h1>
       <p>Only you can see this preview.</p>
+      {join && (
+        <p>
+          The teacher may record class audio and video for enrolled students.
+          Join only if you agree. Recording is indicated in the room.
+        </p>
+      )}
       <video
         ref={videoRef}
         autoPlay

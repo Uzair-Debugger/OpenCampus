@@ -26,6 +26,11 @@ function interactions({ socket, io, group, member, broadcast }) {
     const { type, value } = input;
     const text = typeof value === "string" ? value.trim().slice(0, 500) : "";
     try {
+      if (type === "recording" && host) {
+        member.recording = value === true;
+        broadcast();
+        return;
+      }
       if (type === "hand" && !host) member.hand = !member.hand;
       else if (type === "request" && !host && !member.screen)
         member.request = !member.request;
