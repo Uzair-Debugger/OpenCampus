@@ -4,7 +4,18 @@ import "./classroom.css";
 
 export default function PreJoinPage() {
   const videoRef = useRef(null);
-  const { stream, pending, error, start, stop } = useLocalMedia();
+  const {
+    stream,
+    pending,
+    error,
+    start,
+    stop,
+    enabled,
+    toggle,
+    devices,
+    selected,
+    setSelected,
+  } = useLocalMedia();
 
   useEffect(() => {
     const video = videoRef.current;
@@ -18,11 +29,54 @@ export default function PreJoinPage() {
     <main className="live-preview">
       <h1>Check your camera and microphone</h1>
       <p>Only you can see this preview.</p>
-      <video ref={videoRef} autoPlay muted playsInline aria-label="Your camera" />
+      <video
+        ref={videoRef}
+        autoPlay
+        muted
+        playsInline
+        aria-label="Your camera"
+      />
       <p role="status">
-        {pending ? "Waiting for permission…" :
-          stream ? "Camera and microphone active" : "Preview off"}
+        {pending
+          ? "Waiting for permission…"
+          : stream
+            ? "Preview running"
+            : "Preview off"}
       </p>
+      <p>Stop to change inputs. Starting enables both devices.</p>
+      {["audio", "video"].map((kind) => {
+        const name = kind === "audio" ? "Microphone" : "Camera";
+        const inputs = devices.filter(
+          (d) => d.kind === kind + "input" && d.deviceId,
+        );
+        return (
+          <div key={kind}>
+            <label>
+              {name}{" "}
+              <select
+                disabled={pending || !!stream}
+                value={selected[kind]}
+                onChange={(e) =>
+                  setSelected({ ...selected, [kind]: e.target.value })
+                }
+              >
+                <option value="">Browser default</option>
+                {inputs.map((d, i) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label || name + " " + (i + 1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {stream && (
+              <button type="button" onClick={() => toggle(kind)}>
+                {enabled[kind] ? "Disable" : "Enable"} {name}
+              </button>
+            )}
+          </div>
+        );
+      })}
+
       {error && <p role="alert">{error}</p>}
       <button onClick={start} disabled={pending || !!stream}>
         Start preview
