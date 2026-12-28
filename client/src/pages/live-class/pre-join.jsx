@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import useLocalMedia from "@/hooks/useLocalMedia";
 import "./classroom.css";
 
-export default function PreJoinPage() {
+export default function PreJoinPage({ join }) {
   const videoRef = useRef(null);
   const {
     stream,
@@ -86,6 +86,17 @@ export default function PreJoinPage() {
         {pending ? "Cancel" : "Stop preview"}
       </button>
       <ScreenTest />
+      {join && (
+        <button
+          disabled={pending}
+          onClick={() => {
+            stop();
+            join(selected);
+          }}
+        >
+          Join with mic and camera off
+        </button>
+      )}
     </main>
   );
 }
