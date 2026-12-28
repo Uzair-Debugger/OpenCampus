@@ -1,3 +1,4 @@
+import { Attendance } from "./Panel";
 import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "@/api/axiosInstance";
@@ -149,6 +150,9 @@ export default function LiveClasses() {
                           <Link className="enter" to={"/live/room/" + s._id}>
                             Join class →
                           </Link>
+                        )}
+                        {host && ["live", "ended"].includes(status) && (
+                          <Attendance id={s._id} />
                         )}
                         {host && status === "live" && (
                           <button

@@ -11,6 +11,13 @@ async function authorize(token, id) {
   );
   if (!user) reject("Sign in again.");
   const { session, host } = await access(user, id);
+  if (
+    await require("../models/LiveSession").exists({
+      _id: id,
+      removed: String(user._id),
+    })
+  )
+    reject("Removed from class.");
   if (session.status !== "live") reject("This class is not live.");
   return { user, host };
 }
@@ -120,6 +127,7 @@ function attach(server, app, origin) {
         socket.emit("notice", "Attendance could not be saved.");
       }
     });
+    require("./interactions")({ socket, io, group, member, broadcast });
     socket.emit("ticket", media);
     broadcast();
   });

@@ -1,3 +1,4 @@
+import Panel from "./Panel";
 import { useState, useEffect, useRef, useContext } from "react";
 import { Link, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
@@ -84,6 +85,8 @@ function Meeting({ id, devices, leave }) {
       },
     }),
   );
+  const [messages, chat] = useState([]),
+    [poll, vote] = useState(null);
   const [people, setPeople] = useState([]);
   const [status, setStatus] = useState("Connecting…");
   const [error, fail] = useState("");
@@ -101,6 +104,9 @@ function Meeting({ id, devices, leave }) {
       room.disconnect();
       leave(message);
     }
+    socket.on("history", chat);
+    socket.on("message", (m) => chat((list) => [...list, m].slice(-50)));
+    socket.on("poll", vote);
     socket.on("people", setPeople);
     socket.on("notice", fail);
     socket.on("ticket", async ({ url, token }) => {
@@ -178,6 +184,20 @@ function Meeting({ id, devices, leave }) {
     <main className="theatre">
       <header className="lecture-bar">
         <strong>OpenCampus · {status}</strong>
+        {self?.host && (
+          <button
+            onClick={async () => {
+              if (confirm("End class for everyone?"))
+                try {
+                  await api.patch("/api/live/" + id, { status: "ended" });
+                } catch {
+                  fail("Could not end class.");
+                }
+            }}
+          >
+            End class
+          </button>
+        )}
         <button onClick={() => leave("You left the class.")}>Leave</button>
       </header>
       {error && <p role="alert">{error}</p>}
@@ -205,12 +225,7 @@ function Meeting({ id, devices, leave }) {
                 )}
               </div>
             </div>
-            <aside>
-              <h2>People · {people.length}</h2>
-              {people.map((p) => (
-                <p key={p.uid}>{p.name}</p>
-              ))}
-            </aside>
+            <Panel {...{ people, self, socket, messages, poll }} />
           </div>
         </>
       )}
