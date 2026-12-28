@@ -1,3 +1,4 @@
+import ScreenTest from "./ScreenTest";
 import { useEffect, useRef } from "react";
 import useLocalMedia from "@/hooks/useLocalMedia";
 import "./classroom.css";
@@ -84,6 +85,7 @@ export default function PreJoinPage() {
       <button onClick={stop} disabled={!pending && !stream}>
         {pending ? "Cancel" : "Stop preview"}
       </button>
+      <ScreenTest />
     </main>
   );
 }
