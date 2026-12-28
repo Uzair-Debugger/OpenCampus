@@ -82,3 +82,132 @@
 .lecture [role="alert"] {
   color: #922d20;
 }
+.theatre {
+  min-height: 100svh;
+  background: #0c2825;
+  color: #fffaf0;
+  font:
+    15px/1.45 "Inter Variable",
+    sans-serif;
+  padding: 8px 3% 32px;
+  overflow-wrap: anywhere;
+}
+.theatre header strong,
+.theatre h2 {
+  font:
+    500 24px "Source Serif 4 Variable",
+    serif;
+}
+.theatre .console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 24%);
+  gap: 20px;
+}
+.theatre aside {
+  background: #fffaf1;
+  color: #103d36;
+  padding: 18px;
+  border-radius: 14px;
+  max-height: 85vh;
+  overflow: auto;
+}
+.theatre button {
+  border-radius: 9px;
+  padding: 10px 16px;
+  min-height: 44px;
+  color: #103d36;
+  background: #e7cc94;
+  font-weight: 600;
+}
+.theatre button:disabled {
+  opacity: 0.6;
+}
+.theatre :focus-visible {
+  outline: 3px solid #40ba9a;
+  outline-offset: 3px;
+}
+.theatre header button {
+  background: #ffd8cc;
+}
+.theatre .cameras,
+.theatre .controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.theatre .controls {
+  position: sticky;
+  bottom: 0;
+  padding: 12px;
+  background: #0c2825;
+}
+.theatre figure {
+  position: relative;
+  background: #16433b;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.theatre figure.speaking {
+  outline: 2px solid #e7cc94;
+}
+.theatre figure b {
+  font:
+    500 44px "Source Serif 4 Variable",
+    serif;
+  color: #e7cc94;
+}
+.cameras figure {
+  width: min(100%, 420px);
+  flex: 1 1 260px;
+  aspect-ratio: 16/10;
+}
+.theatre video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
+.theatre figcaption {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: #0a211ed9;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.theatre .screen {
+  aspect-ratio: 16/9;
+}
+.theatre [role="alert"] {
+  color: #ffd8cc;
+}
+.live-preview select {
+  max-width: 100%;
+  background: white;
+  padding: 10px;
+  border: 1px solid #c5d1ca;
+  border-radius: 8px;
+}
+.live-preview > div {
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .theatre .console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .theatre header strong {
+    font-size: 19px;
+  }
+  .theatre button {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .theatre aside {
+    max-height: none;
+  }
+}
