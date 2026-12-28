@@ -263,3 +263,25 @@
 .lecture-actions {
   max-width: 100%;
 }
+.live-heading {
+  padding: 18px 0;
+  max-width: 720px;
+  color: #103d36;
+}
+.live-heading h2 {
+  font:
+    500 28px "Source Serif 4 Variable",
+    serif;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.theatre .lecture-bar strong {
+  max-width: min(100%, 440px);
+}
+.theatre button:hover,
+.lecture button:hover {
+  filter: brightness(0.93);
+}
+.theatre button:focus-visible {
+  outline-offset: 2px;
+}

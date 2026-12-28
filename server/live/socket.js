@@ -24,6 +24,14 @@ async function authorize(token, id) {
 function attach(server, app, origin) {
   const io = new Server(server, { cors: { origin }, maxHttpBufferSize: 12000 });
   const rooms = new Map();
+  // Re-check after outstanding one-minute join credentials have expired.
+  const deleteMedia = async (id) => {
+    try {
+      await service().deleteRoom(id);
+    } catch (error) {
+      if (error.status !== 404) console.warn("Check media room cleanup", id);
+    }
+  };
   app.locals.closeLive = async (id) => {
     const group = rooms.get(id);
     if (group) {
@@ -31,11 +39,8 @@ function attach(server, app, origin) {
       io.in(id).disconnectSockets(true);
       rooms.delete(id);
     }
-    try {
-      await service().deleteRoom(id);
-    } catch (err) {
-      if (err.status !== 404) console.warn("Check media room cleanup", id);
-    }
+    await deleteMedia(id);
+    setTimeout(() => deleteMedia(id), 65000).unref();
   };
   io.use(async (socket, next) => {
     try {
@@ -90,11 +95,20 @@ function attach(server, app, origin) {
       if (checking) return;
       checking = true;
       try {
-        await authorize(socket.handshake.auth.token, id);
+        const checked = await authorize(socket.handshake.auth.token, id);
+        if (checked.host !== host) reject("Role changed.");
+        if (!socket.connected) return;
+        await service().getParticipant(id, uid);
+        if (!socket.connected) return;
         if (visit)
           await Visit.updateOne({ _id: visit._id }, { lastSeen: new Date() });
       } catch {
-        socket.disconnect(true);
+        if (socket.connected) {
+          socket.disconnect(true);
+          service()
+            .removeParticipant(id, uid)
+            .catch(() => {});
+        }
       } finally {
         checking = false;
       }
@@ -113,6 +127,8 @@ function attach(server, app, origin) {
     socket.once("present", async () => {
       try {
         if (!host) {
+          await service().getParticipant(id, uid);
+          if (!socket.connected) return;
           visit = await Visit.create({
             userId: uid,
             sessionId: id,
