@@ -68,4 +68,14 @@ router.patch(
     return changed;
   }),
 );
+router.get(
+  "/:id/attendance",
+  handle(async (req) => {
+    await access(req.user, req.params.id, true);
+    return require("../models/LiveVisit")
+      .find({ sessionId: req.params.id })
+      .sort({ joinedAt: 1 })
+      .lean();
+  }),
+);
 module.exports = router;

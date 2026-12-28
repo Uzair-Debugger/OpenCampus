@@ -17,6 +17,7 @@ module.exports = mongoose.model(
         enum: ["scheduled", "live", "ended", "cancelled"],
         default: "scheduled",
       },
+      removed: { type: [String], default: [], select: false },
       startedAt: Date,
       endedAt: Date,
     },
