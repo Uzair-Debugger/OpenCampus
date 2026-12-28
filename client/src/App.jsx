@@ -1,3 +1,4 @@
+import LiveClasses from "./pages/live-class";
 import { Route, Routes } from "react-router-dom";
 import AuthPage from "./pages/auth";
 import RouteGuard from "./components/route-guard";
@@ -28,6 +29,7 @@ function App() {
 
   return (
     <Routes>
+      <Route path="/live" element={<RouteGuard authenticated={auth?.authenticate} user={auth?.user} element={<LiveClasses />} />} />
       <Route
         path="/auth"
         element={
