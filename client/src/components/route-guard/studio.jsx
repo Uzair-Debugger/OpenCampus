@@ -17,6 +17,7 @@ export default function Studio({ children }) {
         ["Overview", ""],
         ["Courses", "?view=courses"],
         ["Students", "?view=students"],
+        ["Live", "/live"],
         ["Grading", "?view=grading"],
         ["Analytics", "/analytics"],
       ];
@@ -32,9 +33,11 @@ export default function Studio({ children }) {
             {links.map(([label, url]) => (
               <Link
                 key={label}
-                to={root + url}
+                to={url === "/live" ? url : root + url}
                 aria-current={
-                  pathname + search === root + url ? "page" : undefined
+                  pathname + search === (url === "/live" ? url : root + url)
+                    ? "page"
+                    : undefined
                 }
               >
                 {label}

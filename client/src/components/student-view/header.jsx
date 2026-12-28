@@ -17,6 +17,7 @@ const links = [
   ["Home", "/home"],
   ["Explore", "/courses"],
   ["My learning", "/student-courses"],
+  ["Live classes", "/live"],
   ["Dashboard", "/dashboard"],
   ["Analytics", "/analytics"],
   ["Certificates", "/certificates"],
